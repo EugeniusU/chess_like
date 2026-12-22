@@ -77,6 +77,8 @@ export interface CompiledPiece {
   abilities: CompiledAbility[];
   /** Has a never-moved double step, which en-passant applies to. */
   hasDoubleStep: boolean;
+  /** Has any pattern that depends on never having moved; such flags belong in position keys. */
+  hasNeverMovedPattern: boolean;
 }
 
 export interface SetupPiece {
@@ -160,11 +162,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Objects merge by key; everything else (arrays included) is replaced. */
+/** Objects merge by key; everything else (arrays included) is replaced. `null` removes a key. */
 function deepMerge(base: unknown, over: unknown): unknown {
   if (!isPlainObject(base) || !isPlainObject(over)) return over;
   const out: Record<string, unknown> = { ...base };
-  for (const key of Object.keys(over)) out[key] = deepMerge(base[key], over[key]);
+  for (const key of Object.keys(over)) {
+    if (over[key] === null) delete out[key];
+    else out[key] = deepMerge(base[key], over[key]);
+  }
   return out;
 }
 
@@ -469,6 +474,7 @@ export function finalizeVariant(def: VariantDef): CompiledVariant {
       hasDoubleStep: p.move.some(
         (m) => m.type === 'steps' && m.distance === 2 && m.onlyIfNeverMoved,
       ),
+      hasNeverMovedPattern: p.move.some((m) => m.type === 'steps' && m.onlyIfNeverMoved),
     });
   }
 

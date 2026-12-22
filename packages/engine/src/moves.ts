@@ -184,9 +184,7 @@ export function pseudoMoves(pos: Position): Move[] {
     }
   }
 
-  if (v.turn.pass === 'always' || (v.turn.pass === 'whenStuck' && out.length === 0)) {
-    out.push({ kind: 'pass' });
-  }
+  if (v.turn.pass === 'always') out.push({ kind: 'pass' });
   return out;
 }
 
@@ -239,17 +237,19 @@ export function legalMoves(pos: Position): Move[] {
   const pseudo = pseudoMoves(pos);
   const v = pos.v;
   const side = pos.sideToMove;
-  if (!v.rule.royalSafety || v.initialRoyals[side] === 0) return pseudo;
-  const royals = royalCells(pos, side);
-  if (royals.length === 0) return pseudo;
   const inCheck = isInCheck(pos, side);
+  const protectedByRoyal = v.rule.royalSafety && v.initialRoyals[side] !== 0;
+  const royals = protectedByRoyal ? royalCells(pos, side) : [];
+  const filtered = !protectedByRoyal || royals.length === 0;
   const out: Move[] = [];
   for (const move of pseudo) {
-    if (!inCheck && !mayExposeRoyal(pos, move, royals)) {
+    if (filtered || (!inCheck && !mayExposeRoyal(pos, move, royals))) {
       out.push(move);
       continue;
     }
     if (royalsSafe(applyMove(pos, move).pos, side)) out.push(move);
   }
+  // A side with no legal move may pass only when it is not in check (that would be checkmate).
+  if (v.turn.pass === 'whenStuck' && out.length === 0 && !inCheck) out.push({ kind: 'pass' });
   return out;
 }

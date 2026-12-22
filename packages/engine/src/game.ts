@@ -7,7 +7,7 @@ import { legalMoves } from './moves';
 import { moveToNotation } from './notation';
 import { resolve } from './outcome';
 import { applyMove } from './apply';
-import { createPosition, type Position } from './state';
+import { createPosition, royalCells, type Position } from './state';
 import type { CompiledVariant } from './compile';
 import { describeMove, sameMove, type GameEvent, type Move, type Result } from './types';
 
@@ -25,6 +25,25 @@ export interface GameState {
   key: string | null;
 }
 
+/** Which castlings are still available: side index and rook file per never-moved pair. */
+function castlingKey(pos: Position): string {
+  const v = pos.v;
+  const rookType = v.rule.castling!.rook;
+  const out: string[] = [];
+  for (const side of v.sides) {
+    const kingCell = royalCells(pos, side.id).find((cell) => pos.cells[cell]?.hasMoved === false);
+    if (kingCell === undefined) continue;
+    const rank = Math.floor(kingCell / v.files);
+    pos.cells.forEach((piece, cell) => {
+      if (piece === null || piece.side !== side.id || piece.type !== rookType || piece.hasMoved) return;
+      if (Math.floor(cell / v.files) === rank && Math.abs((cell % v.files) - (kingCell % v.files)) >= 3) {
+        out.push(`${side.index}${cell % v.files}`);
+      }
+    });
+  }
+  return out.join('.');
+}
+
 /** Everything about a position that matters for repetition, as one string. */
 export function positionKey(pos: Position, legal?: Move[]): string {
   const v = pos.v;
@@ -34,10 +53,13 @@ export function positionKey(pos: Position, legal?: Move[]): string {
       parts.push('.');
       continue;
     }
-    let s = `${v.side.get(piece.side)!.index}${v.pieceOrder.indexOf(piece.type)}${piece.hasMoved ? 1 : 0}`;
+    let s = `${v.side.get(piece.side)!.index}${v.pieceOrder.indexOf(piece.type)}`;
     if (piece.baseType !== undefined) s += `p${v.pieceOrder.indexOf(piece.baseType)}`;
+    // "Moved" flags matter only where they change legal moves.
+    if (v.pieces.get(piece.type)?.hasNeverMovedPattern) s += piece.hasMoved ? 1 : 0;
     parts.push(s);
   }
+  if (v.rule.castling) parts.push(`c${castlingKey(pos)}`);
   if (pos.hands) {
     for (const side of v.sides) {
       const hand = pos.hands[side.id]!;

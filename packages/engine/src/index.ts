@@ -19,3 +19,4 @@ export * from './fen';
 export * from './game';
 export * from './view';
 export * from './perft';
+export * from './invariants';
