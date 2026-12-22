@@ -1,6 +1,6 @@
 # Chess-like games framework — v1 specification
 
-Status: **v1, in development.** The design decisions in sections 1–4 were agreed before
+Status: **v1 implemented.** The design decisions in sections 1–4 were agreed before
 implementation and are the contract for everything that follows. Sections 5–10 describe the v1
 format and behaviour in detail; where the code and this document disagree, that is a bug in one
 of them and should be fixed in the same commit.
