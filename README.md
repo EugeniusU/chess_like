@@ -36,15 +36,16 @@ Other commands:
 ```bash
 npm test                              # unit, perft (fast), invariant and self-play tests
 npm run typecheck                     # TypeScript over every package
-npm run perft                         # deep perft for classic chess (slow)
-npm run selfplay -- --help            # AI vs AI statistics for a variant
+npm run perft                         # deep perft for classic chess (depth 5-6; about 3 minutes)
+npm run selfplay -- --list            # the shipped variants
 npm run selfplay -- --variant classic --games 20 --white search --black greedy --seed 1
+npm run selfplay -- --all --games 4 --depth 2 --time 300   # every variant, quick AI
 ```
 
 ## Project layout
 
 ```
-apps/web              browser app (React + Vite); talks only to the Worker
+apps/web              browser app (React + Vite); talks only to the Worker (apps/web/src/worker)
 packages/engine       schema, compiler, linter, rules, views, notation  (pure TypeScript)
 packages/variants     variant definitions (JSON) and the registry
 packages/ai           controllers: random, greedy, search
