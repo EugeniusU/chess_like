@@ -1,0 +1,1116 @@
+/*
+ * chess_like — app styles.
+ *
+ * Plain CSS built on custom properties. The light scheme comes first; the dark scheme overrides
+ * the colour variables under prefers-color-scheme. Token colours per side live in `.side-N`.
+ */
+
+/* ---------------------------------- theme --------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-symbol: Georgia, "Palatino Linotype", "Book Antiqua", "DejaVu Serif", serif;
+
+  --bg: #ebe5db;
+  --panel: #fbf9f4;
+  --panel-2: #f1ece3;
+  --panel-3: #e5ded2;
+  --text: #231e19;
+  --muted: #6e655b;
+  --border: #d5ccbe;
+  --accent: #2f7d52;
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --danger-bg: #fdecea;
+  --focus: #1f6feb;
+
+  --sq-light: #eedab5;
+  --sq-dark: #aa713f;
+  --wall-a: #4d433a;
+  --wall-b: #2a241e;
+
+  --hl-last: rgba(255, 205, 70, 0.55);
+  --hl-selected: rgba(255, 205, 70, 0.85);
+  --hl-target: rgba(24, 110, 66, 0.55);
+  --hl-check: rgba(214, 48, 40, 0.75);
+  --hl-hint: rgba(50, 110, 230, 0.6);
+  --arrow: rgba(255, 210, 50, 0.85);
+
+  --royal-ring: #b9861f;
+  --badge-bg: #2a241e;
+  --badge-ink: #fff6e6;
+
+  /* Token colours by the side's index; further sides cycle through these (see PALETTE_SIZE). */
+  --side-0-fill: #f8eed6;
+  --side-0-ink: #2a2017;
+  --side-0-edge: #b7a37b;
+  --side-1-fill: #3a3028;
+  --side-1-ink: #f6ecd8;
+  --side-1-edge: #17110d;
+  --side-2-fill: #c4503b;
+  --side-2-ink: #fff5ee;
+  --side-2-edge: #7c2b1e;
+  --side-3-fill: #3b7cc4;
+  --side-3-ink: #f2f7ff;
+  --side-3-edge: #22507f;
+  --side-4-fill: #3f9a5b;
+  --side-4-ink: #f0fff4;
+  --side-4-edge: #25603a;
+  --side-5-fill: #8657c2;
+  --side-5-ink: #f8f2ff;
+  --side-5-edge: #53337c;
+  --side-6-fill: #d48a27;
+  --side-6-ink: #fff8ec;
+  --side-6-edge: #8a5815;
+  --side-7-fill: #26a39b;
+  --side-7-ink: #efffff;
+  --side-7-edge: #166660;
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 6px 18px rgba(0, 0, 0, 0.12);
+  --panel-width: 21rem;
+
+  /* Cell size outside the board (tokens shown in the side panel and in menus). */
+  --cell: 3rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131417;
+    --panel: #1d1f24;
+    --panel-2: #262930;
+    --panel-3: #30343c;
+    --text: #e9e4db;
+    --muted: #a39a8e;
+    --border: #3a3e47;
+    --accent: #3fa06c;
+    --accent-ink: #0b1a12;
+    --danger: #ff8a80;
+    --danger-bg: #3a1c1a;
+    --focus: #7ab0ff;
+
+    --sq-light: #78736b;
+    --sq-dark: #4b4741;
+    --wall-a: #2c2823;
+    --wall-b: #17140f;
+
+    --hl-last: rgba(255, 205, 70, 0.45);
+    --hl-selected: rgba(255, 205, 70, 0.75);
+    --hl-target: rgba(60, 200, 120, 0.5);
+    --hl-check: rgba(255, 70, 60, 0.75);
+    --hl-hint: rgba(90, 150, 255, 0.6);
+
+    --royal-ring: #e2b53c;
+    --badge-bg: #f1ebe1;
+    --badge-ink: #1d1f24;
+
+    --side-0-fill: #f3e7cd;
+    --side-0-ink: #2a2017;
+    --side-0-edge: #c9b68d;
+    /* A light edge keeps the dark token readable on dark squares. */
+    --side-1-fill: #2b241f;
+    --side-1-ink: #f3e9d6;
+    --side-1-edge: #d9cdb9;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.side-0 { --fill: var(--side-0-fill); --ink: var(--side-0-ink); --edge: var(--side-0-edge); }
+.side-1 { --fill: var(--side-1-fill); --ink: var(--side-1-ink); --edge: var(--side-1-edge); }
+.side-2 { --fill: var(--side-2-fill); --ink: var(--side-2-ink); --edge: var(--side-2-edge); }
+.side-3 { --fill: var(--side-3-fill); --ink: var(--side-3-ink); --edge: var(--side-3-edge); }
+.side-4 { --fill: var(--side-4-fill); --ink: var(--side-4-ink); --edge: var(--side-4-edge); }
+.side-5 { --fill: var(--side-5-fill); --ink: var(--side-5-ink); --edge: var(--side-5-edge); }
+.side-6 { --fill: var(--side-6-fill); --ink: var(--side-6-ink); --edge: var(--side-6-edge); }
+.side-7 { --fill: var(--side-7-fill); --ink: var(--side-7-ink); --edge: var(--side-7-edge); }
+
+/* ---------------------------------- base ---------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font: 15px/1.45 var(--font);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------- shell ---------------------------------- */
+
+.app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  margin-right: 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.toolbar-variant {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+.layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.board-area {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.placeholder {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-bottom: 1px solid currentColor;
+}
+
+.banner span {
+  flex: 1;
+}
+
+.banner-close {
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.banner-close:hover {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+/* -------------------------------- buttons --------------------------------- */
+
+.button {
+  padding: 0.38rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button[aria-pressed="true"],
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* --------------------------------- board ---------------------------------- */
+
+/*
+ * The board is a square that fits the board area: min(available width, available height).
+ * `--cell` follows from it, so tokens, markers and labels scale on a 6×6 as on a 16×16 board.
+ */
+.board {
+  --label: clamp(9px, calc(var(--board) / max(var(--files), var(--ranks)) * 0.3), 15px);
+  --gutter: calc(var(--label) * 1.9);
+  /* Fallback without container query units: size from the viewport instead. */
+  --cell: max(12px, min(calc((100vw - 25rem) / var(--files)), calc((100dvh - 9rem) / var(--ranks))));
+  --board: calc(var(--cell) * max(var(--files), var(--ranks)) + var(--gutter));
+  display: grid;
+  grid-template-columns: var(--gutter) max-content;
+  grid-template-rows: max-content var(--gutter);
+  grid-template-areas: "ranks cells" ". files";
+  user-select: none;
+}
+
+@supports (width: 1cqw) {
+  .board {
+    --board: min(100cqw, 100cqh);
+    --cell: calc((var(--board) - var(--gutter)) / max(var(--files), var(--ranks)));
+  }
+}
+
+.ranks {
+  grid-area: ranks;
+  display: grid;
+}
+
+.files {
+  grid-area: files;
+  display: grid;
+}
+
+.ranks span,
+.files span {
+  display: grid;
+  place-items: center;
+  font-size: var(--label);
+  color: var(--text);
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.cells {
+  grid-area: cells;
+  position: relative;
+  display: grid;
+  box-shadow: var(--shadow);
+}
+
+/* Highlights are background layers over the square colour; later rules win over earlier ones. */
+.cell {
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--sq-light);
+  background-repeat: no-repeat;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cell.dark {
+  background-color: var(--sq-dark);
+}
+
+.cell.actionable {
+  cursor: pointer;
+}
+
+.cell.actionable:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cell.last-from,
+.cell.last-to {
+  background-image: linear-gradient(var(--hl-last), var(--hl-last));
+}
+
+.cell.check {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0) 25%, var(--hl-check) 100%);
+}
+
+.cell.hint-cell {
+  background-image: radial-gradient(circle, var(--hl-hint) 0%, var(--hl-hint) 40%, rgba(0, 0, 0, 0) 72%);
+}
+
+.cell.capture-target {
+  background-image: linear-gradient(var(--hl-last), var(--hl-last));
+}
+
+.cell.selected {
+  background-image: linear-gradient(var(--hl-selected), var(--hl-selected));
+}
+
+.cell.wall {
+  background: repeating-linear-gradient(45deg, var(--wall-a) 0 5px, var(--wall-b) 5px 10px);
+  cursor: not-allowed;
+}
+
+/* Legal targets: a dot on an empty cell, a ring around a piece that can be captured. */
+.marker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.marker.dot::before {
+  content: "";
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hl-target);
+}
+
+.marker.ring::before {
+  content: "";
+  width: 98%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: calc(var(--cell) * 0.085) solid var(--hl-target);
+}
+
+/* --------------------------------- tokens --------------------------------- */
+
+.token {
+  position: relative;
+  z-index: 1;
+  width: 84%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink);
+  font-family: var(--font-symbol);
+  font-size: calc(var(--cell) * 0.52);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 calc(var(--cell) * 0.03) calc(var(--cell) * 0.06) rgba(0, 0, 0, 0.35);
+}
+
+/* Royal pieces: a thin ring inside the token. */
+.token.royal::after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: max(1.5px, calc(var(--cell) * 0.035)) solid var(--royal-ring);
+}
+
+/* Remaining uses of the piece's abilities. */
+.token .uses {
+  position: absolute;
+  top: -8%;
+  right: -8%;
+  min-width: 40%;
+  padding: 0 8%;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+  font: 700 max(9px, calc(var(--cell) * 0.24)) / 1.5 var(--font);
+  text-align: center;
+}
+
+.swatch {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* Small tokens off the board: in menus, in the hand, among captured pieces. */
+.popover-option .token,
+.hand-piece .token,
+.captured-piece .token {
+  width: 1.7rem;
+  flex: none;
+  font-size: 1rem;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.popover-option > span[aria-hidden] {
+  display: inline-flex;
+}
+
+/* ---------------------------------- mine ---------------------------------- */
+
+.mine {
+  position: absolute;
+  left: 7%;
+  bottom: 7%;
+  z-index: 2;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #a8a8a8, #1b1b1b 62%);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.mine::before,
+.mine::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: #1b1b1b;
+  transform: translate(-50%, -50%);
+}
+
+.mine::before {
+  width: 150%;
+  height: 12%;
+}
+
+.mine::after {
+  width: 12%;
+  height: 150%;
+}
+
+/* ------------------------------- hint arrow ------------------------------- */
+
+/* Drawn in cell units over the cells; the SVG keeps the board's aspect ratio. */
+.hint-arrow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hint-shaft {
+  fill: none;
+  stroke: var(--arrow);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+}
+
+.hint-head {
+  fill: var(--arrow);
+}
+
+/* -------------------------------- popovers -------------------------------- */
+
+/* Opens below or above, and aligned to the left or right of, the cell it is attached to. */
+.popover {
+  position: absolute;
+  z-index: 4;
+  min-width: 10em;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.popover-down {
+  top: calc((var(--row) + 1) * var(--cell));
+}
+
+.popover-up {
+  bottom: calc((var(--ranks) - var(--row)) * var(--cell));
+}
+
+.popover-start {
+  left: calc(var(--col) * var(--cell));
+}
+
+.popover-end {
+  right: calc((var(--files) - var(--col) - 1) * var(--cell));
+}
+
+.popover-title {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.popover-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.popover-option:hover,
+.popover-option:focus-visible {
+  background: var(--panel-2);
+}
+
+.popover-option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ------------------------------- side panel ------------------------------- */
+
+.side-panel {
+  flex: 0 0 var(--panel-width);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.side-panel-empty {
+  flex: 0 0 var(--panel-width);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow-y: auto;
+}
+
+.variant-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.size {
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.variant-description {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.rules {
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.rules summary {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rules ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+.status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.side-list {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.side {
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+
+.side.to-move {
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.side-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.side-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.side-seat {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.side-chips,
+.hand,
+.captured {
+  margin: 0.3rem 0 0 calc(1.2rem + 0.5rem);
+}
+
+.side-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.chip {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--panel-3);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.chip-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.chip-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.chip-thinking {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.hand,
+.captured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hand-piece,
+.captured-piece {
+  position: relative;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hand-piece {
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hand-piece:disabled {
+  cursor: default;
+}
+
+.hand-piece:not(:disabled):hover {
+  background: var(--panel-3);
+}
+
+.hand-piece.active {
+  outline: 3px solid var(--hl-selected);
+  outline-offset: 1px;
+}
+
+.hand-piece .count,
+.captured-piece .count {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.18rem;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+}
+
+.pass-button {
+  margin-top: 0.6rem;
+}
+
+.hint-text {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.hint-label {
+  margin-right: 0.3rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.button.result-new {
+  border-color: transparent;
+  background: rgba(127, 127, 127, 0.22);
+  color: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button.result-new:hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+/* -------------------------------- move list ------------------------------- */
+
+.moves {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  list-style: none;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.moves-empty {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.move-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+  font-size: 0.88rem;
+}
+
+.move-number {
+  flex: none;
+  width: 2.2em;
+  color: var(--muted);
+}
+
+/* A turn's moves stay together, in the colour of the side that played them. */
+.turn {
+  display: flex;
+  gap: 0.3rem;
+  padding-left: 0.35rem;
+  border-left: 3px solid var(--fill);
+  border-radius: 2px;
+}
+
+.move {
+  padding: 0 0.2rem;
+  border-radius: 4px;
+}
+
+.move.current {
+  background: var(--panel-2);
+  font-weight: 700;
+}
+
+/* --------------------------------- dialog --------------------------------- */
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(62rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dialog[open]::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-title {
+  margin: 0;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.15rem;
+}
+
+.dialog-body {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1rem 1.2rem;
+  overflow-y: auto;
+}
+
+.variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.variant-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.1rem 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.variant-card:hover {
+  border-color: var(--accent);
+}
+
+.variant-card[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.variant-card-name {
+  font-weight: 600;
+}
+
+.variant-card-description {
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.seat-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.seat-setup-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.seat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seat-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* Human | Random | Greedy | Search */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmented button {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.segmented button:last-child {
+  border-right: 0;
+}
+
+.segmented button:hover {
+  background: var(--panel-2);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.segmented button:focus-visible {
+  outline-offset: -2px;
+}
+
+.search-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  padding-left: calc(1.2rem + 0.5rem);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.select {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.8rem 1.2rem;
+  border-top: 1px solid var(--border);
+}
+
+/* -------------------------------- responsive ------------------------------ */
+
+@media (max-width: 760px) {
+  .layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .board-area {
+    flex: none;
+    height: min(100vw, 62dvh);
+  }
+
+  .side-panel,
+  .side-panel-empty {
+    flex: none;
+  }
+
+  .panel-scroll {
+    overflow: visible;
+  }
+
+  .moves {
+    max-height: 14rem;
+  }
+
+  .dialog-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-thinking {
+    animation: none;
+  }
+
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+}
