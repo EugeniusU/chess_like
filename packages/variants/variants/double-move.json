@@ -1,0 +1,16 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "double-move",
+  "version": "1.0.0",
+  "name": "Double-move Chess",
+  "description": "Each side makes two moves per turn, but not with the same piece.",
+  "extends": "classic",
+  "turn": {
+    "movesPerTurn": 2,
+    "samePieceTwice": false
+  }
+}

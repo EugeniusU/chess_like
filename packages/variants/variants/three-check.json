@@ -1,0 +1,21 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "three-check",
+  "version": "1.0.0",
+  "name": "Three-check Chess",
+  "description": "Classic chess where giving check three times also wins.",
+  "extends": "classic",
+  "rules": [
+    "royal-safety",
+    "castling",
+    "en-passant",
+    "threefold-repetition",
+    {
+      "winOnChecks": 3
+    }
+  ]
+}
