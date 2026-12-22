@@ -249,7 +249,12 @@ export function legalMoves(pos: Position): Move[] {
     }
     if (royalsSafe(applyMove(pos, move).pos, side)) out.push(move);
   }
-  // A side with no legal move may pass only when it is not in check (that would be checkmate).
-  if (v.turn.pass === 'whenStuck' && out.length === 0 && !inCheck) out.push({ kind: 'pass' });
+  // A side with no legal move may pass only when it is not in check (that would be checkmate):
+  // either because the variant allows a pass when stuck, or because it cannot use the rest of a
+  // turn with several moves (it forfeits them; stalemate applies only at the start of a turn).
+  const forfeitsRest = pos.movesLeft < v.turn.movesPerTurn;
+  if ((v.turn.pass === 'whenStuck' || forfeitsRest) && out.length === 0 && !inCheck) {
+    out.push({ kind: 'pass' });
+  }
   return out;
 }
