@@ -8,19 +8,45 @@ The design contract is [SPEC.md](SPEC.md). This file is the short version.
 
 ## Status
 
-v1 is in development. The target of v1:
+**v1 is implemented and verified on `main`.**
 
-- Pure TypeScript engine (no DOM, no Node APIs) that runs in a Web Worker in the browser and
-  directly in Node for tools and tests.
-- Classic chess verified by perft.
-- Variants as JSON with `extends`, so a new variant states only what changes.
-- Probe variants: a 16×16 board with a doubled set, a small board, several moves per turn, a
-  teleporting piece, a limited-use transform, mines, a reserve pool, and two outcome presets.
-- Hotseat and human versus a "fun opponent" AI, with hints and undo.
-- A headless runner for AI-versus-AI tests and balance statistics.
+- **Engine** (`packages/engine`): pure TypeScript, no DOM or Node APIs. Variants are JSON with
+  `extends`, validated by Zod and linted. Move generation of classic chess matches the published
+  perft counts on all six reference positions, including the start position at depth 6
+  (119,060,324 nodes).
+- **Ten variants ship with the app**: Chess, Three-check, King of the Hill, Double-move, Warp
+  Knights (teleporting knights), Shapeshifters (bishops that transform), Minefield, Pool Chess
+  (drops from a captured pool), Mini Chess 6×6 and Grand 16×16. All but the two board sizes are a
+  few lines on top of Chess.
+- **Web app** (`apps/web`): play against a human (hotseat) or an AI (random, greedy, search), on
+  any shipped variant: click to move, promotion and ability choices, drops, pass, undo, hint,
+  flip, move list, result banner. The engine runs in a Web Worker; the UI only receives views.
+- **AI** (`packages/ai`): a fun opponent, not a strong one.
+- **Runner and statistics** (`packages/runner`): `npm run selfplay` plays AI against AI in Node
+  and reports results; every shipped variant finishes seeded games without breaking an invariant.
+
+Verification at the time of writing: `npm run typecheck` is clean, `npm test` passes 99 tests,
+`npm run build` succeeds.
+
+Sample statistics (greedy vs greedy, 10 seeded games per variant; the numbers describe this weak
+AI as much as the rules):
+
+| Variant | White wins | Black wins | Draws | Games ended by |
+|---|---|---|---|---|
+| Chess | 50% | 30% | 20% | checkmate, fifty-move |
+| Three-check | 80% | 20% | 0% | checks |
+| King of the Hill | 50% | 50% | 0% | zone |
+| Double-move | 40% | 50% | 10% | checkmate |
+| Warp Knights | 10% | 80% | 10% | checkmate |
+| Shapeshifters | 60% | 30% | 10% | checkmate |
+| Minefield | 40% | 50% | 0% | checkmate (1 game cut off at 1500 plies) |
+| Pool Chess | 20% | 80% | 0% | checkmate |
+| Mini Chess 6×6 | 30% | 50% | 20% | checkmate, fifty-move |
+| Grand 16×16 | 40% | 30% | 30% | checkmate, fifty-move |
 
 Not in v1 (reserved in the model, built later): online multiplayer, three or more players in the
 UI, fog of war and hidden pieces, a visual variant editor, a custom DSL, engine-strength AI.
+Not yet exercised in a real browser: the Pass button and the light colour scheme.
 
 ## Quick start
 
