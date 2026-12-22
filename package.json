@@ -1,0 +1,31 @@
+{
+  "name": "chess_like",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A browser-first framework for playing and inventing chess-like games.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @chesslike/web",
+    "build": "npm run build -w @chesslike/web",
+    "preview": "npm run preview -w @chesslike/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/engine/tsconfig.json && tsc -p packages/variants/tsconfig.json && tsc -p packages/ai/tsconfig.json && tsc -p packages/runner/tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "perft": "tsx packages/engine/scripts/perft.ts",
+    "selfplay": "tsx packages/runner/src/cli.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

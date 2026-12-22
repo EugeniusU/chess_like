@@ -1,0 +1,10 @@
+{
+  "name": "@chesslike/runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UI-agnostic game loop with pluggable controllers; self-play CLI and statistics (Node).",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "types": "./src/index.ts",
+  "dependencies": { "@chesslike/ai": "*", "@chesslike/engine": "*", "@chesslike/variants": "*" }
+}

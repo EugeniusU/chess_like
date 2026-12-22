@@ -1,0 +1,14 @@
+{
+  "name": "@chesslike/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser app for chess-like games. The UI talks only to the engine Worker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "@chesslike/engine": "*" }
+}
