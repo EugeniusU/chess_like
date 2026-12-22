@@ -182,6 +182,19 @@ describe('turns with several moves', () => {
     expect(g.legal.every((m) => 'from' in m && m.from === idx(v, 'e1'))).toBe(true);
   });
 
+  it('a side that cannot use its remaining moves forfeits them instead of being stalemated', () => {
+    // After the rook moves, only the king could move again, but b1 and b2 are covered by the rook on b8.
+    const v = derive({ turn: { movesPerTurn: 2, samePieceTwice: false } });
+    const g = createGame(v, { fen: '1r2k3/8/8/8/8/p7/P7/KR6 w - - 0 1' });
+    const one = playMove(g, 'b1-c1');
+    expect(notations(one)).toEqual(['--']);
+    const two = playMove(one, '--');
+    expect(two.pos.sideToMove).toBe('black');
+    expect(two.result).toBeNull();
+    // At the start of a turn with no move it is stalemate as usual.
+    expect(createGame(v, { fen: '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1' }).result).toEqual({ winner: null, reason: 'stalemate' });
+  });
+
   it('passing counts as a move', () => {
     const v = derive({ turn: { movesPerTurn: 1, pass: 'always' } });
     const g = createGame(v);
