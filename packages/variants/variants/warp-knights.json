@@ -1,0 +1,24 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "warp-knights",
+  "version": "1.0.0",
+  "name": "Warp Knights",
+  "description": "Classic chess where each knight can teleport to any empty square twice per game, instead of moving.",
+  "extends": "classic",
+  "pieces": {
+    "knight": {
+      "abilities": [
+        {
+          "id": "warp",
+          "name": "Warp",
+          "type": "teleport",
+          "uses": 2
+        }
+      ]
+    }
+  }
+}

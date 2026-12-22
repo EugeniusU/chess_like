@@ -1,0 +1,29 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "minefield",
+  "version": "1.0.0",
+  "name": "Minefield",
+  "description": "Classic chess with a mine under each of the four centre squares. The first piece to arrive there is destroyed.",
+  "extends": "classic",
+  "board": {
+    "modifiers": {
+      "mine": [
+        "d4",
+        "e4",
+        "d5",
+        "e5"
+      ]
+    }
+  },
+  "rules": [
+    "royal-safety",
+    "castling",
+    "en-passant",
+    "mines",
+    "threefold-repetition"
+  ]
+}

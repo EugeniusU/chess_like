@@ -1,0 +1,23 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "pool",
+  "version": "1.0.0",
+  "name": "Pool Chess",
+  "description": "Pieces you capture go to your pool. Instead of moving, drop one of them on any empty square.",
+  "extends": "classic",
+  "rules": [
+    "royal-safety",
+    "castling",
+    "en-passant",
+    "threefold-repetition",
+    {
+      "reserve-pool": {
+        "forbidImmobileDrop": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "specVersion": 1,
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "id": "shapeshifters",
+  "version": "1.0.0",
+  "name": "Shapeshifters",
+  "description": "Classic chess where each bishop may once per game turn into a rook or a knight instead of moving.",
+  "extends": "classic",
+  "pieces": {
+    "bishop": {
+      "abilities": [
+        {
+          "id": "morph",
+          "name": "Change shape",
+          "type": "transform",
+          "into": [
+            "rook",
+            "knight"
+          ],
+          "uses": 1
+        }
+      ]
+    }
+  }
+}
