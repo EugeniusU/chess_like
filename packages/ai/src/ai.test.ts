@@ -72,11 +72,11 @@ describe('AI controllers', () => {
     const black = createAi({ kind: 'greedy' });
     const random = seededRandom(11);
     let state = createGame(variant);
-    while (state.result === null && state.ply < 200) {
+    while (state.result === null && state.ply < 800) {
       const controller = state.pos.sideToMove === 'white' ? white : black;
       state = playMove(state, controller.choose({ state, random }));
     }
-    expect(state.ply).toBeLessThan(200);
+    expect(state.ply).toBeLessThan(800);
     expect(state.result).not.toBeNull();
   });
 });

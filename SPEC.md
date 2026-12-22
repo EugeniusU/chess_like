@@ -98,6 +98,11 @@ applyMove(position, move)               // { position, events }   (pure, no hist
 playMove(gameState, move | notation)    // GameState  (validates, records history and result)
 resolve(position, legalMoves?)          // Result | null — every rule except repetition
 createView(gameState, forSide?)         // View — what a seat is allowed to see
+history(gameState) / undo(gameState)    // earlier states (persistent linked list, O(1) undo)
+saveGame(gameState) / loadGame(variant) // { variant, version, fen?, moves[] } and back
+moveToNotation / toFen / parseFen       // text forms
+perft(position, depth)                  // move-generation node count
+invariantViolations(pos, prev?, events?) // consistency checks used by tests and self-play
 ```
 
 - A **position** is a serializable snapshot: board cells, hands, side to move, moves left in the
@@ -160,6 +165,8 @@ Keys marked "optional" may be omitted when the variant `extends` another one tha
 ### 5.1 `extends` and merge rules
 
 - Objects merge recursively by key. Arrays and all other values are replaced wholesale.
+- Setting an inherited key to `null` removes it (for example `"mirror": null` to stop mirroring).
+- `id`, `version` and `extends` always come from the variant itself, never from its base.
 - A variant that only `extends` and changes `id`, `name` and `rules` is complete.
 - `setup.<side>.mirror` is resolved after the merge, so a child that changes one side's setup
   automatically moves the mirrored side too.
@@ -251,7 +258,7 @@ kind.
 | Rule | Effect |
 |---|---|
 | `"royal-safety"` | A side may not end a move with a royal attacked by an enemy team, or without any royal. |
-| `"castling"` | The royal may castle once with each never-moved rook (details in 6.3). |
+| `"castling"` or `{ "castling": { "rook": "rook" } }` | The royal may castle once with each never-moved piece of the given type (details in 6.3). |
 | `"en-passant"` | A piece that just made a double step may be captured as if it had moved one step. |
 | `"fifty-move"` or `{ "fifty-move": { "plies": 100 } }` | Draw after that many plies without a capture, pawn move, drop or ability. |
 | `"threefold-repetition"` | Draw when the same position occurs three times at the start of a turn. |
@@ -291,7 +298,24 @@ never fire other triggers in v1.
 - The schema itself has `specVersion`; a change that breaks old files bumps it and comes with a
   migration.
 
-### 5.8 Match setup (not part of the variant)
+### 5.8 Shipped variants
+
+Every variant except `classic` and the two board sizes is a few lines on top of `classic`.
+
+| Id | Name | What it exercises |
+|---|---|---|
+| `classic` | Chess | Reference; perft-verified. |
+| `three-check` | Three-check Chess | Outcome preset with a counter (`winOnChecks`). |
+| `king-of-the-hill` | King of the Hill | Outcome preset with a zone. |
+| `double-move` | Double-move Chess | Two moves per turn, not with the same piece. |
+| `warp-knights` | Warp Knights | Teleport ability with two uses per piece. |
+| `shapeshifters` | Shapeshifters | Transform ability with one use per piece. |
+| `minefield` | Minefield | Cell modifier with the `mines` trigger. |
+| `pool` | Pool Chess | Reserve pool with drops; no immobile drops. |
+| `mini` | Mini Chess 6×6 | Small board, reduced army. |
+| `grand-16` | Grand 16×16 | Large board, doubled army (also a performance probe). |
+
+### 5.9 Match setup (not part of the variant)
 
 Who plays which side is configuration of a match, not a rule:
 
@@ -325,6 +349,9 @@ team, so this is the familiar rule.
   with its next move.
 - "Check" and the `winOnChecks` counter are evaluated only at the **end** of a turn, when the
   next side is about to move.
+- A side that cannot use its remaining moves forfeits them: the engine offers a pass (`--`)
+  instead of declaring it stalemated mid-turn. Stalemate and checkmate apply only when a side
+  has no move at the **start** of its turn.
 - `movesLeft` in the position tells how many moves the side still has.
 
 ### 6.3 Castling
@@ -339,8 +366,10 @@ one move and both pieces are marked as moved. Notation `O-O` (towards the higher
 ### 6.4 En passant
 
 After a double step by a piece with a `onlyIfNeverMoved` distance-2 pattern, the cell it passed
-over is the en-passant target for the **next move only**. An enemy piece whose patterns could
-capture onto that target may do so, removing the double-stepping piece from the cell behind.
+over is the en-passant target for the **next move only**. An enemy piece with a capture-only
+pattern that reaches that target may capture it, removing the double-stepping piece from the cell
+behind. (Capture-only, because for a pattern that could also move there quietly the move would be
+ambiguous.)
 
 ### 6.5 Promotion
 
@@ -380,15 +409,20 @@ A result is `{ "winner": [side…], "reason" }`, or `{ "winner": null, "reason" 
 | Teleport ability | `g1>>e4` |
 | Pass | `--` |
 
-A position can also be written in FEN for variants whose first two sides use the standard
-letters; this is used by tests.
+A position can also be written in FEN for variants with exactly two sides and unique piece
+symbols (the first side in capitals, the second in lower case). FEN has no "moved" flag, so a
+loaded piece counts as never moved only when it stands on a cell where the variant's own setup
+places that piece type for that side; the castling field refines this for kings and rooks.
 
 ### 6.9 Repetition
 
-A position key contains every cell (piece type, side, moved flag), hands, side to move and the
-en-passant target when a capture is actually available. Positions are compared only at the start
-of turns. Search back stops at the last irreversible move (capture, pawn-type move, drop,
-ability, mine).
+A position key contains every cell (piece type, side, base type), the hands, the side to move,
+the moves left in the turn, the en-passant target when a capture is actually available, the
+remaining cell modifiers, and two things that change which moves are legal: "never moved" flags
+of piece types that have a never-moved pattern, and the castlings still available. Flags of
+other pieces are ignored, so a knight that moved away and back does not make a new position.
+Positions are compared only at the start of turns. Search back stops at the last irreversible
+move (capture, pawn-type move, drop, ability, mine).
 
 
 ## 7. Building blocks: status
@@ -411,12 +445,19 @@ that uses it.
 
 ## 8. AI
 
-- A controller receives a view and returns a move. It never sees anything the seat could not see.
+- A controller receives the game state the seat may see and returns a move; randomness comes from
+  a seeded source passed in, so games are reproducible.
 - `random`: uniform choice among legal moves.
-- `greedy`: prefers the most valuable capture, avoids giving up its royal; otherwise random.
-- `search`: iterative-deepening alpha-beta from the side's team perspective, with material
-  evaluation (piece `value`), capture-first move ordering, a depth limit and a time budget, and
-  a little randomness among equal moves.
+- `greedy`: looks one move ahead with a capture-only follow-up, so it takes free material and
+  avoids obvious blunders, but varies a lot (moves within 80 points of the best are picked at
+  random).
+- `search`: iterative-deepening alpha-beta from the mover's team perspective with material
+  evaluation (piece `value`, hand pieces at 90 %), capture-first move ordering, a capture-only
+  quiescence search at the horizon, depth 3 (2 when the position has more than 50 moves) and a
+  time budget (default 1.2 s). Moves within 15 points of the best are picked at random.
+- Every controller also exposes `rank(state)`, the scored move list, which powers hints.
+- The search works on teams, so it is ready for several players: a node maximizes when the side
+  to move is on the root's team and minimizes otherwise.
 - v1 AI is a fun opponent, not a strong one. Replacing it does not change any interface.
 
 
@@ -443,8 +484,19 @@ that uses it.
   exception, no invalid state and no hang. A failing game prints its move list, which is the
   repro.
 - **Statistics** (`npm run selfplay`): result distribution, win rate per side, average length,
-  how games end, captures per piece type. Numbers describe the AI as much as the rules; compare
-  variants only with the same AI and settings, and use seeds.
+  how games end, captures per piece type, checks. Numbers describe the AI as much as the rules;
+  compare variants only with the same AI and settings, and use seeds:
+
+  ```bash
+  npm run selfplay -- --list
+  npm run selfplay -- --variant classic --games 20 --white search --black greedy --seed 1
+  npm run selfplay -- --all --games 4 --depth 2 --time 300 --quiet
+  ```
+
+  The runner checks the invariants after every move, so a self-play game that breaks one fails
+  with its move list.
+- **End-to-end tests** play seeded AI-vs-AI games on every shipped variant and require every game
+  to finish (weak AI can shuffle for hundreds of plies; the fifty-move rule ends such games).
 
 
 ## 10. Web app (v1)
@@ -455,9 +507,11 @@ that uses it.
 - Click a piece to see its legal targets; click a target to move. Promotion and transform choices
   appear as a small menu. Hand pieces can be clicked to drop.
 - Side panel: side to move, moves left, check, result, captured and hand pieces, move list.
-- Undo (steps back to the human's previous decision), hint (an arrow with the AI's suggestion for
-  the side to move), flip board, new game.
-- Everything above runs against the Worker; the UI thread holds no engine code.
+- Undo (in hotseat one move; against an AI back to the start of the human's previous turn),
+  hint (an arrow with the search AI's suggestion for the side to move), flip board, new game.
+- Everything above runs against the Worker; the UI thread holds no engine code. The Worker owns
+  the state, plays the AI moves (after a short pause so the last move is visible), and answers
+  with views. Hints are computed in the Worker too.
 
 
 ## 11. Roadmap

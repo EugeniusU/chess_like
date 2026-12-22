@@ -3,38 +3,196 @@
   "id": "classic",
   "version": "1.0.0",
   "name": "Chess",
-  "description": "Classic chess on an 8x8 board. Every other variant starts from here.",
-  "board": { "files": 8, "ranks": 8 },
+  "description": "Classic chess on an 8×8 board. Every other variant starts from here.",
+  "board": {
+    "files": 8,
+    "ranks": 8
+  },
   "sides": [
-    { "id": "white", "name": "White", "forward": "up" },
-    { "id": "black", "name": "Black", "forward": "down" }
+    {
+      "id": "white",
+      "name": "White",
+      "forward": "up"
+    },
+    {
+      "id": "black",
+      "name": "Black",
+      "forward": "down"
+    }
   ],
   "pieces": {
-    "king": { "name": "King", "symbol": "K", "value": 0, "royal": true,
-              "move": [{ "type": "steps", "directions": "all", "distance": 1 }] },
-    "queen": { "name": "Queen", "symbol": "Q", "value": 900,
-               "move": [{ "type": "steps", "directions": "all", "distance": "slide" }] },
-    "rook": { "name": "Rook", "symbol": "R", "value": 500,
-              "move": [{ "type": "steps", "directions": "orthogonal", "distance": "slide" }] },
-    "bishop": { "name": "Bishop", "symbol": "B", "value": 330,
-                "move": [{ "type": "steps", "directions": "diagonal", "distance": "slide" }] },
-    "knight": { "name": "Knight", "symbol": "N", "value": 310,
-                "move": [{ "type": "leap",
-                           "offsets": [[1, 2], [-1, 2], [1, -2], [-1, -2], [2, 1], [-2, 1], [2, -1], [-2, -1]] }] },
-    "pawn": { "name": "Pawn", "symbol": "P", "value": 100,
-              "move": [
-                { "type": "steps", "directions": ["forward"], "distance": 1, "captures": "none" },
-                { "type": "steps", "directions": ["forward"], "distance": 2, "captures": "none", "onlyIfNeverMoved": true },
-                { "type": "steps", "directions": ["forwardLeft", "forwardRight"], "distance": 1, "captures": "only" }
-              ],
-              "promote": { "zone": { "type": "lastRanks", "count": 1 }, "to": ["queen", "rook", "bishop", "knight"] } }
+    "king": {
+      "name": "King",
+      "symbol": "K",
+      "value": 0,
+      "royal": true,
+      "move": [
+        {
+          "type": "steps",
+          "directions": "all",
+          "distance": 1
+        }
+      ]
+    },
+    "queen": {
+      "name": "Queen",
+      "symbol": "Q",
+      "value": 900,
+      "move": [
+        {
+          "type": "steps",
+          "directions": "all",
+          "distance": "slide"
+        }
+      ]
+    },
+    "rook": {
+      "name": "Rook",
+      "symbol": "R",
+      "value": 500,
+      "move": [
+        {
+          "type": "steps",
+          "directions": "orthogonal",
+          "distance": "slide"
+        }
+      ]
+    },
+    "bishop": {
+      "name": "Bishop",
+      "symbol": "B",
+      "value": 330,
+      "move": [
+        {
+          "type": "steps",
+          "directions": "diagonal",
+          "distance": "slide"
+        }
+      ]
+    },
+    "knight": {
+      "name": "Knight",
+      "symbol": "N",
+      "value": 310,
+      "move": [
+        {
+          "type": "leap",
+          "offsets": [
+            [
+              1,
+              2
+            ],
+            [
+              -1,
+              2
+            ],
+            [
+              1,
+              -2
+            ],
+            [
+              -1,
+              -2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              -2,
+              1
+            ],
+            [
+              2,
+              -1
+            ],
+            [
+              -2,
+              -1
+            ]
+          ]
+        }
+      ]
+    },
+    "pawn": {
+      "name": "Pawn",
+      "symbol": "P",
+      "value": 100,
+      "move": [
+        {
+          "type": "steps",
+          "directions": [
+            "forward"
+          ],
+          "distance": 1,
+          "captures": "none"
+        },
+        {
+          "type": "steps",
+          "directions": [
+            "forward"
+          ],
+          "distance": 2,
+          "captures": "none",
+          "onlyIfNeverMoved": true
+        },
+        {
+          "type": "steps",
+          "directions": [
+            "forwardLeft",
+            "forwardRight"
+          ],
+          "distance": 1,
+          "captures": "only"
+        }
+      ],
+      "promote": {
+        "zone": {
+          "type": "lastRanks",
+          "count": 1
+        },
+        "to": [
+          "queen",
+          "rook",
+          "bishop",
+          "knight"
+        ]
+      }
+    }
   },
   "setup": {
     "white": {
-      "rook": ["a1", "h1"], "knight": ["b1", "g1"], "bishop": ["c1", "f1"],
-      "queen": ["d1"], "king": ["e1"], "pawn": ["a2..h2"]
+      "rook": [
+        "a1",
+        "h1"
+      ],
+      "knight": [
+        "b1",
+        "g1"
+      ],
+      "bishop": [
+        "c1",
+        "f1"
+      ],
+      "queen": [
+        "d1"
+      ],
+      "king": [
+        "e1"
+      ],
+      "pawn": [
+        "a2..h2"
+      ]
     },
-    "black": { "mirror": "white" }
+    "black": {
+      "mirror": "white"
+    }
   },
-  "rules": ["royal-safety", "castling", "en-passant", "fifty-move", "threefold-repetition"]
+  "rules": [
+    "royal-safety",
+    "castling",
+    "en-passant",
+    "fifty-move",
+    "threefold-repetition"
+  ]
 }
