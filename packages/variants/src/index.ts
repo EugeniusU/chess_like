@@ -11,6 +11,7 @@ import kingOfTheHill from '../variants/king-of-the-hill.json';
 import minefield from '../variants/minefield.json';
 import mini from '../variants/mini.json';
 import pool from '../variants/pool.json';
+import rightToPass from '../variants/right-to-pass.json';
 import shapeshifters from '../variants/shapeshifters.json';
 import threeCheck from '../variants/three-check.json';
 import warpKnights from '../variants/warp-knights.json';
@@ -24,6 +25,7 @@ export const RAW: Record<string, unknown> = {
   shapeshifters,
   minefield,
   pool,
+  'right-to-pass': rightToPass,
   mini,
   'grand-16': grand16,
 };

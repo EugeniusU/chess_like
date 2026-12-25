@@ -302,6 +302,11 @@ never fire other triggers in v1.
 
 Every variant except `classic` and the two board sizes is a few lines on top of `classic`.
 
+```json
+{ "id": "right-to-pass", "name": "Right to Pass", "extends": "classic",
+  "turn": { "movesPerTurn": 1, "pass": "always" } }
+```
+
 | Id | Name | What it exercises |
 |---|---|---|
 | `classic` | Chess | Reference; perft-verified. |
@@ -311,7 +316,8 @@ Every variant except `classic` and the two board sizes is a few lines on top of 
 | `warp-knights` | Warp Knights | Teleport ability with two uses per piece. |
 | `shapeshifters` | Shapeshifters | Transform ability with one use per piece. |
 | `minefield` | Minefield | Cell modifier with the `mines` trigger. |
-| `pool` | Pool Chess | Reserve pool with drops; no immobile drops. |
+| `pool` | Pool Chess | Reserve pool with drops; no immobile drops.
+| `right-to-pass` | Right to Pass | Passing at any time (`pass: always`). |
 | `mini` | Mini Chess 6×6 | Small board, reduced army. |
 | `grand-16` | Grand 16×16 | Large board, doubled army (also a performance probe). |
 
