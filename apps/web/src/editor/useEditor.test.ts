@@ -3,7 +3,7 @@ import { compileVariant, RULE_PRESETS, validateVariant, type Validation } from '
 import { registry } from '@chesslike/variants';
 import { draftFor } from './library';
 import { withRule } from './form';
-import { NO_DRAFT, fresh, step, type Model } from './useEditor';
+import { NO_DRAFT, fresh, restored, step, type Model } from './useEditor';
 
 const bases = Object.fromEntries([...registry].map(([id, entry]) => [id, entry.variant.def]));
 const classic = bases.classic!;
@@ -97,6 +97,19 @@ describe('the editor model', () => {
     // A new edit after an undo drops the redo history.
     const undone = step(second, { type: 'undo' }, bases);
     expect(step(undone, { type: 'json', text: '{"id":"c","name":"C"}' }, bases).future).toEqual([]);
+  });
+
+  it('comes back as it was left, also with JSON that was never finished', () => {
+    const draft = { id: 'a', name: 'A' };
+    const intact = restored({ draft, text: '{ "id": "a", "name": "A" }' });
+    expect(intact).toMatchObject({ draft, text: '{ "id": "a", "name": "A" }', jsonError: null, past: [] });
+
+    const unfinished = restored({ draft, text: '{ "id": "a", "name":' });
+    expect(unfinished).toMatchObject({ draft, text: '{ "id": "a", "name":', jsonError: expect.any(String) });
+
+    // Should the text parse to another variant, the text is the newer one.
+    expect(restored({ draft, text: '{"id":"b","name":"B"}' })).toMatchObject({ draft: { id: 'b', name: 'B' }, jsonError: null });
+    expect(restored({ draft, text: null })).toMatchObject({ draft, text: null, jsonError: null });
   });
 
   it('loads a draft in place of the current one, keeping the old one for undo', () => {

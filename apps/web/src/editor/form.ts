@@ -43,12 +43,15 @@ export function withRules(whole: VariantDef, rules: Rule[]): VariantDef {
   return { ...whole, rules };
 }
 
-/** The values of a rule's parameters, by parameter path. */
+/**
+ * The values of a rule's parameters, by parameter path. A rule that is written as a plain name
+ * (and a rule that is off) has the preset's default values.
+ */
 export function ruleValues(rules: readonly Rule[], preset: RulePreset): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const rule = rules.find((candidate) => candidate === preset.name || (typeof candidate !== 'string' && preset.name in candidate));
-  if (rule === undefined) return out;
-  for (const param of preset.params) out[param.path] = readParam(rule, preset.name, param);
+  const source = rule === undefined ? preset.defaultRule : rule;
+  for (const param of preset.params) out[param.path] = readParam(source, preset.name, param) ?? readParam(preset.defaultRule, preset.name, param);
   return out;
 }
 

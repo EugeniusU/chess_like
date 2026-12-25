@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Validation, VariantDef } from '@chesslike/engine';
 import { flattenDraft, startGame, validateDraft } from './engine';
-import { draftFor, getLibraryEntry, loadDraft, sameVariant, saveDraft, saveToLibrary, type LibraryEntry } from './library';
+import { draftFor, getLibraryEntry, loadDraft, sameVariant, saveDraft, saveToLibrary, type DraftSnapshot, type LibraryEntry } from './library';
 import { baseIdOf, baseOf, isUnchanged, parseJson, pretty, write, type Bases } from './model';
 import { encodeShare, shareUrl } from './share';
 import type { SeatSpec } from '../protocol';
@@ -49,6 +49,19 @@ export const fresh = (snapshot: Snapshot): Model => ({ ...snapshot, jsonError: n
 
 /** No draft yet: the editor starts one as soon as it knows the shipped variants. */
 export const NO_DRAFT: Model = fresh({ draft: {}, text: null });
+
+/**
+ * The model as a stored draft left it. The text may be unfinished: its last parse error is part
+ * of what the JSON view shows, and must be back with it.
+ */
+export function restored(snapshot: DraftSnapshot): Model {
+  const model = fresh({ draft: snapshot.draft, text: null });
+  if (snapshot.text === null) return model;
+  const parsed = parseJson(snapshot.text);
+  if ('error' in parsed) return { ...model, text: snapshot.text, jsonError: parsed.error };
+  // The text is the newer of the two when they disagree.
+  return sameVariant(parsed.draft, snapshot.draft) ? { ...model, text: snapshot.text } : fresh({ draft: parsed.draft, text: snapshot.text });
+}
 
 const snapshot = (m: Model): Snapshot => ({ draft: m.draft, text: m.text });
 
@@ -154,7 +167,7 @@ export function useEditor(bases: Bases): Editor {
   const ready = Object.keys(bases).length > 0;
   const [model, setModel] = useState<Model>(() => {
     const saved = loadDraft();
-    return saved === null ? NO_DRAFT : fresh(saved);
+    return saved === null ? NO_DRAFT : restored(saved);
   });
   /** The verdict that came in last, with the draft it is about. */
   const [checked, setChecked] = useState<{ draft: Record<string, unknown>; result: Validation } | null>(null);

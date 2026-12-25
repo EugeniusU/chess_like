@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS, validateVariant } from '@chesslike/engine';
 import { registry } from '@chesslike/variants';
-import { cellName, identityOf, kingOfTheHillZone, ruleValues, withBoard, withIdentity, withRule, withTurn } from './form';
+import { cellName, identityOf, kingOfTheHillZone, ruleValues, withBoard, withIdentity, withRule, withRules, withTurn } from './form';
 
 const classic = registry.get('classic')!.variant.def;
 const preset = (name: string) => RULE_PRESETS.find((p) => p.name === name)!;
@@ -18,6 +18,14 @@ describe('form edits', () => {
     expect(kingOfTheHillZone(hill.rules)).toEqual({ type: 'rectangle', from: 'd4', to: 'e5' });
     expect(kingOfTheHillZone(classic.rules)).toBeNull();
     expect(validateVariant(hill).ok).toBe(true);
+  });
+
+  it("show a rule's default values when it is written as a plain name, or is off", () => {
+    const fifty = preset('fifty-move');
+    expect(ruleValues(classic.rules, fifty)).toEqual({ plies: 100 });
+    expect(ruleValues(classic.rules, preset('castling'))).toEqual({ rook: 'rook' });
+    expect(ruleValues(classic.rules, preset('reserve-pool'))).toEqual({ forbidImmobileDrop: false });
+    expect(ruleValues(withRules(classic, [{ 'fifty-move': { plies: 60 } }]).rules, fifty)).toEqual({ plies: 60 });
   });
 
   it('keep the current values of a rule when one of them changes', () => {
