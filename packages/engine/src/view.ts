@@ -3,6 +3,8 @@
  * will censor these objects later without changing their consumers.
  */
 import { isAttacked } from './attack';
+import { variantCards } from './cards';
+import type { Card } from './cards';
 import type { CompiledVariant } from './compile';
 import type { GameState } from './game';
 import { royalCells, type Hands } from './state';
@@ -30,6 +32,8 @@ export interface VariantInfo {
   turn: { movesPerTurn: number; pass: string; samePieceTwice: boolean };
   /** Rule presets in plain words, for display. */
   rules: string[];
+  /** The variant as rule cards (sentences grouped by topic). */
+  cards: Card[];
   usesHands: boolean;
 }
 
@@ -120,6 +124,7 @@ export function describeVariant(v: CompiledVariant): VariantInfo {
       samePieceTwice: v.turn.samePieceTwice,
     },
     rules: v.def.rules.map(describeRule),
+    cards: variantCards(v.def),
     usesHands: v.rule.reservePool !== null,
   };
 }

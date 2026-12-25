@@ -5,6 +5,10 @@
   "name": "Mini Chess 6×6",
   "description": "A small army on a small board: one rook, one bishop, two knights, a queen and six pawns.",
   "extends": "classic",
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
   "board": {
     "files": 6,
     "ranks": 6
@@ -20,12 +24,6 @@
       ],
       "bishop": [
         "c1"
-      ],
-      "queen": [
-        "d1"
-      ],
-      "king": [
-        "e1"
       ],
       "pawn": [
         "a2..f2"
