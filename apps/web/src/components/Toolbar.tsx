@@ -9,10 +9,10 @@ interface ToolbarProps {
   onFlip(): void;
 }
 
+/** The game's buttons. The brand and the links to the other pages are in the global header. */
 export function Toolbar({ variantName, flipped, canUndo, canHint, onNewGame, onUndo, onHint, onFlip }: ToolbarProps) {
   return (
     <header className="toolbar">
-      <span className="app-title">chess_like</span>
       <span className="toolbar-variant">{variantName ?? 'No game in progress'}</span>
       <button type="button" className="button" onClick={onNewGame}>
         New game

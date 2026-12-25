@@ -1,9 +1,9 @@
 # Chess-like games framework — v1 specification
 
-Status: **v1 implemented.** The design decisions in sections 1–4 were agreed before
-implementation and are the contract for everything that follows. Sections 5–10 describe the v1
-format and behaviour in detail; where the code and this document disagree, that is a bug in one
-of them and should be fixed in the same commit.
+Status: **v1 implemented, with the variant editor.** The design decisions in sections 1–4 were
+agreed before implementation and are the contract for everything that follows. Sections 5–10
+describe the format and behaviour in detail; where the code and this document disagree, that is a
+bug in one of them and should be fixed in the same commit.
 
 `README.md` is the short version (what, how to run, where things live). This document is the
 reference.
@@ -37,12 +37,16 @@ Goals:
 - Two players per game: hotseat and human versus AI. A "fun opponent" AI, hints and undo.
 - A headless runner that plays AI against AI in Node, used for end-to-end tests and for balance
   statistics.
+- A variant editor in the browser: a form for the named rule presets and the turn options, rule
+  cards in plain words, and the JSON next to them; "My variants" saved in the browser; sharing a
+  variant by link (section 10.2).
 
-Non-goals for v1 (reserved in the model, built later):
+Non-goals (reserved in the model, built later):
 
 - Online multiplayer, and games with three or more players in the UI.
 - Fog of war and hidden pieces.
-- A visual variant editor and variant sharing through the app.
+- Forms for pieces and the starting position in the editor (they are edited as JSON for now), and
+  balance testing inside the editor.
 - A custom text DSL.
 - Engine-strength AI, and integration with Fairy-Stockfish or WASM engines.
 - Third-party plugins (code downloaded at runtime).
@@ -80,8 +84,10 @@ it is code.**
 ## 4. Architecture
 
 ```
-apps/web              browser app (React + Vite). Talks only to the Worker.
-packages/engine       pure TypeScript: schema, compiler, linter, rules, views, notation
+apps/web              browser app (React + Vite). Talks only to the Worker, and uses the
+                      engine's pure authoring helpers (section 4.4).
+packages/engine       pure TypeScript: schema, compiler, linter, rules, views, notation,
+                      cards, thin-difference writer, validating compile, preset table
 packages/variants     variant definitions (JSON) and the registry that compiles them
 packages/ai           controllers: random, greedy, search
 packages/runner       UI-agnostic game loop; self-play CLI and statistics (Node)
@@ -126,9 +132,50 @@ Tests plug in two AIs and run thousands of games in Node.
 
 ### 4.3 Web Worker
 
-The app's UI thread never imports the engine. The Worker owns the game state, runs the AI, and
-answers requests (`new`, `view`, `move`, `undo`, `hint`) with views. This keeps the UI responsive
-and is the right place for hidden information later.
+The play UI never imports engine code. The Worker owns the game state, runs the AI, compiles
+variant data for the editor, and answers with plain data. This keeps the UI responsive and is the
+right place for hidden information later. The one exception is the editor's use of the pure
+authoring helpers of section 4.4 (see below).
+
+Messages from the UI:
+
+| Message | Answer |
+|---|---|
+| `list` | the shipped variants (`VariantInfo[]`) and their resolved definitions |
+| `refresh` | the current view, if a game is in progress |
+| `new { variantId }` or `new { draft, seats }` | views; a game starts from a shipped variant or from variant data |
+| `move`, `undo`, `hint` | views and hints |
+| `game-source` | the variant data the game was started from (null for a shipped variant) |
+| `validate { draft, flatten? }` | a `Validation` (section 4.4); with `flatten`, of a standalone copy |
+
+A message that carries an `id` is answered with a message with the same `id`, only to the sender.
+Views, hints and errors are broadcast to every listener.
+
+### 4.4 Authoring helpers (engine)
+
+Pure functions over plain data, with no game state. The Worker runs them for validating and
+flattening; the editor also imports the thin-difference writer and the preset table, because
+form edits are written back as a difference on every keystroke-free change and should not wait
+for a message round trip.
+
+```ts
+validateVariant(raw, { resolve })   // Validation — never throws for bad data
+variantCards(def)                    // Card[]: the rules as sentences, grouped by topic
+describeVariant(variant)             // VariantInfo — what the app shows about a variant
+thinVariant(base, next, identity)    // the smallest child of `base` that means `next`
+flattenVariant(raw, { resolve })     // a standalone definition (no `extends`)
+RULE_PRESETS, TURN_PARAMS            // the named rules and turn options with their parameters
+setRule, findRule, readParam, ruleEnabled, customRules   // edits on a rules list
+```
+
+- `Validation` holds `ok`, `issues` (level `error` or `warning`, a path into the data, a message,
+  and a suggestion such as `Did you mean "winOnChecks"?` for a typo), and once the data is valid:
+  `resolved` (the definition with `extends` applied), `info` (the `VariantInfo`), `cards`, and
+  `facts` about the starting position (board size, number of piece types, side to move, number of
+  legal moves, result if the game is over at once).
+- `thinVariant` writes objects with only the keys that differ, arrays in full, and `null` for a key
+  to remove. Compiling its output gives back a definition equal to `next`, which tests check for
+  every shipped derived variant.
 
 
 ## 5. Variant format (v1)
@@ -166,7 +213,8 @@ Keys marked "optional" may be omitted when the variant `extends` another one tha
 
 - Objects merge recursively by key. Arrays and all other values are replaced wholesale.
 - Setting an inherited key to `null` removes it (for example `"mirror": null` to stop mirroring).
-- `id`, `version` and `extends` always come from the variant itself, never from its base.
+- `id`, `version`, `name`, `description`, `author`, `basedOn` and `extends` always come from the
+  variant itself, never from its base. A child that says nothing about itself has no description.
 - A variant that only `extends` and changes `id`, `name` and `rules` is complete.
 - `setup.<side>.mirror` is resolved after the merge, so a child that changes one side's setup
   automatically moves the mirrored side too.
@@ -443,7 +491,7 @@ move (capture, pawn-type move, drop, ability, mine).
 | Turn | `movesPerTurn`, `pass`, `samePieceTwice` | — |
 | Players | sides and teams in the model; two sides in the UI | three or more players, elimination, dynamic alliances |
 | Information | `createView(state, forSide)` is in the API | fog of war (static, explored), hidden pieces, move attempts |
-| Authoring | JSON files | form editor, rule cards, sharing by URL |
+| Authoring | JSON files, preset form (rules, turns, board size), rule cards, sharing by URL | forms for pieces and setup, balance testing |
 
 Every new block must come with: engine code, a doc line here, a unit test, and a probe variant
 that uses it.
@@ -505,7 +553,9 @@ that uses it.
   to finish (weak AI can shuffle for hundreds of plies; the fifty-move rule ends such games).
 
 
-## 10. Web app (v1)
+## 10. Web app
+
+### 10.1 Play
 
 - Pick a variant; see its description and board size.
 - New game: for each side choose human or AI (random, greedy, search with depth and time).
@@ -515,20 +565,64 @@ that uses it.
 - Side panel: side to move, moves left, check, result, captured and hand pieces, move list.
 - Undo (in hotseat one move; against an AI back to the start of the human's previous turn),
   hint (an arrow with the search AI's suggestion for the side to move), flip board, new game.
-- Everything above runs against the Worker; the UI thread holds no engine code. The Worker owns
+- Everything above runs against the Worker; the play UI holds no engine code. The Worker owns
   the state, plays the AI moves (after a short pause so the last move is visible), and answers
   with views. Hints are computed in the Worker too.
+- The side panel shows the rules as **rule cards**: sentences grouped by topic (board, pieces,
+  turns, winning, special rules), generated by the engine from the definition.
+- New game lists the shipped variants and **My variants** (section 10.2), with edit and delete.
+- Routes are hash routes, so the built app also works from a sub-path or from disk: `#/` plays,
+  `#/editor` edits, `#/v/<payload>` opens a shared variant.
+
+### 10.2 Variant editor
+
+The editor is three views of **one draft**, the variant as its author writes it: a thin child of a
+shipped variant (`extends`) or a complete variant.
+
+- **Form** (presets level): name, id, description, version, the base variant, the board size, one
+  switch per rule preset with its parameters (from `RULE_PRESETS`), and the turn options. A form
+  change edits the *whole* (resolved) definition and is written back at once as the difference
+  from the base (`thinVariant`). Pieces and the starting position are edited in the JSON view; a
+  form for them comes later.
+- **Cards**: the rule cards of the draft as it is now, the same sentences the play page shows.
+- **JSON**: the draft itself. Typos are answered with the nearest known name.
+
+Feedback, always visible: **errors** (what stops the variant from compiling, with a path and a
+suggestion), **notices** (lint warnings, for example a passing rule that can make a game never
+end), and **facts** (board size, piece types, legal moves at the start, whether the game is over
+at once).
+
+A control commits only well-formed values (a number within its limits, an id in the id pattern),
+so typing cannot break the draft; what the engine then reports are real errors, such as pieces
+that fell off the board after a size change. Every change can be undone and redone (Ctrl+Z).
+
+Actions: **Play** (choose seats, play on the play page), **Save** to My variants, **Share**,
+**Export** a file, **Import** a file, **New** (start from a shipped variant).
+
+- **Storage** is the browser's local storage. *My variants* (`chess_like.library.v1`) holds saved
+  variants by id; the working draft (`chess_like.draft.v1`) is saved on every change and is back
+  when the editor is reopened. When storage is unavailable (private mode, quota) the editor says
+  so and still exports files.
+- **Share links** carry the variant in the URL: `#/v/<payload>`, where the payload is the JSON of
+  a *flattened* copy (no `extends`, so the link needs no base variant), deflated and in
+  URL-safe base64 (`c1.`), or plain base64 when compression does not help (`j1.`). A chess variant
+  is about 2 KB of URL. The shared page shows the cards, and offers Play, Save to My variants and
+  Open in the editor.
+- The play page's "Create a variant from this one" opens the editor with the variant of the game
+  in progress: as it is when it is the player's own, or as a new child of the shipped one.
 
 
 ## 11. Roadmap
 
-1. **v1 (this document).**
-2. **Authoring and information**: form editor with rule cards and JSON mode, sharing by URL,
-   fog of war, hidden pieces, more building blocks driven by real variants.
-3. **More players**: three or more seats in the UI, advisor and partial-control roles, teams,
+1. **v1** (sections 1–9 and 10.1).
+2. **Authoring**: the preset form, rule cards, My variants and share links are in (section 10.2).
+   Next: forms for pieces and the starting position, a setup editor on the board, balance testing
+   in the editor (self-play statistics for one variant), YAML import.
+3. **Information**: fog of war, hidden pieces, move attempts.
+4. **More players**: three or more seats in the UI, advisor and partial-control roles, teams,
    elimination, dynamic alliances.
-4. **Online**: authoritative server reusing the engine, rooms, accounts, saved games.
-5. **Strength**: WASM engine or Fairy-Stockfish integration for the variants it supports.
+5. **Online**: authoritative server reusing the engine, rooms, accounts, saved games.
+6. **Strength**: WASM engine or Fairy-Stockfish integration for the variants it supports.
 
 
 ## 12. Glossary

@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Move, View } from '@chesslike/engine';
 import type { Geometry } from '../boardGeometry';
+import { RuleCards } from '../editor/RuleCards';
 import { groupCaptured, resultText, statusText, type CapturedPiece } from '../gameText';
 import { describeMove, dropCounts, passMove } from '../interaction';
 import type { SeatSpec } from '../protocol';
@@ -24,6 +25,8 @@ interface SidePanelProps {
   onHandClick(piece: string): void;
   onPass(): void;
   onNewGame(): void;
+  /** Opens this game's variant in the editor, as a new variant. */
+  onCreateVariant(): Promise<void>;
 }
 
 export function SidePanel({
@@ -39,11 +42,20 @@ export function SidePanel({
   onHandClick,
   onPass,
   onNewGame,
+  onCreateVariant,
 }: SidePanelProps) {
   const { variant, position, result } = view;
   const { sides } = variant;
   const sideToMove = position.sideToMove;
   const movesPerTurn = variant.turn.movesPerTurn;
+
+  // The editor asks the engine where the game came from, which takes a moment: until it answers, a
+  // second click would ask twice.
+  const [creating, setCreating] = useState(false);
+  const handleCreateVariant = () => {
+    setCreating(true);
+    void onCreateVariant().finally(() => setCreating(false));
+  };
 
   const dropCount = useMemo(() => dropCounts(view.legalMoves), [view.legalMoves]);
   const capturedBy = useMemo(() => groupCaptured(captured), [captured]);
@@ -67,16 +79,19 @@ export function SidePanel({
             </span>
           </h2>
           {variant.description !== null && <p className="variant-description">{variant.description}</p>}
-          {variant.rules.length > 0 && (
-            <details className="rules">
-              <summary>Rules</summary>
-              <ul>
-                {variant.rules.map((rule, i) => (
-                  <li key={i}>{rule}</li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <button
+            type="button"
+            className="link-button"
+            onClick={handleCreateVariant}
+            disabled={creating}
+            title="Open this game's rules in the variant editor as a starting point"
+          >
+            Create a variant from this one
+          </button>
+          <details className="rules">
+            <summary>Rules</summary>
+            <RuleCards cards={variant.cards} />
+          </details>
         </section>
 
         <section className="sides" aria-label="Sides">
