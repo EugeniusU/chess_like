@@ -1,15 +1,24 @@
 /**
- * The engine Worker: owns the game state, runs the AI, and answers with views.
+ * The engine Worker: owns the game state, runs the AI, answers with views, and compiles
+ * variant data for the editor.
  */
 import { createAi, seededRandom } from '@chesslike/ai';
-import { createGame, createView, describeVariant, playMove } from '@chesslike/engine';
+import {
+  compileVariant,
+  createGame,
+  createView,
+  describeVariant,
+  flattenVariant,
+  playMove,
+  validateVariant,
+} from '@chesslike/engine';
 import type { CompiledVariant, GameState } from '@chesslike/engine';
-import { listVariants, registry } from '@chesslike/variants';
-import type { ClientMessage, SeatSpec, WorkerMessage } from '../protocol';
+import { RAW, listVariants, registry } from '@chesslike/variants';
+import type { ClientMessage, Request, SeatSpec, WorkerMessage } from '../protocol';
 
 const scope = self as unknown as {
   postMessage(message: WorkerMessage): void;
-  onmessage: ((event: MessageEvent<ClientMessage>) => void) | null;
+  onmessage: ((event: MessageEvent<Request<ClientMessage['type']>>) => void) | null;
 };
 
 let variant: CompiledVariant | null = null;
@@ -19,6 +28,13 @@ let random = seededRandom(1);
 /** Bumped on every new game and undo; pending AI work from an older generation is dropped. */
 let generation = 0;
 let pending: ReturnType<typeof setTimeout> | null = null;
+/** The side whose AI is thinking, or null. */
+let thinkingSide: string | null = null;
+/** The variant data the game was started from, when it is not a shipped variant. */
+let sourceDraft: unknown = null;
+
+/** Bases a draft may extend: the shipped variants. */
+const resolveBase = (id: string): unknown => RAW[id];
 
 function post(message: WorkerMessage): void {
   scope.postMessage(message);
@@ -32,16 +48,22 @@ function allHuman(): boolean {
   return variant !== null && variant.sides.every((side) => isHuman(side.id));
 }
 
+function thinking(): string[] {
+  return thinkingSide === null ? [] : [thinkingSide];
+}
+
 function cancelAi(): void {
   generation += 1;
   if (pending !== null) {
     clearTimeout(pending);
     pending = null;
   }
+  thinkingSide = null;
 }
 
 function accept(next: GameState): void {
   state = next;
+  thinkingSide = null;
   post({ type: 'view', view: createView(next), thinking: [] });
 }
 
@@ -53,7 +75,8 @@ function scheduleAi(): void {
   if (!seat || seat.kind === 'human') return;
   const current = state;
   const gen = generation;
-  post({ type: 'view', view: createView(current), thinking: [side] });
+  thinkingSide = side;
+  post({ type: 'view', view: createView(current), thinking: thinking() });
   pending = setTimeout(
     () => {
       pending = null;
@@ -68,6 +91,7 @@ function scheduleAi(): void {
         accept(playMove(current, move));
         scheduleAi();
       } catch (error) {
+        thinkingSide = null;
         post({ type: 'error', message: error instanceof Error ? error.message : String(error) });
       }
     },
@@ -75,11 +99,21 @@ function scheduleAi(): void {
   );
 }
 
-function startGame(variantId: string, nextSeats: Record<string, SeatSpec>, seed?: number): void {
-  const next = registry.get(variantId)?.variant;
-  if (!next) throw new Error(`Unknown variant "${variantId}".`);
+function compileDraft(draft: unknown): CompiledVariant {
+  const result = validateVariant(draft, { resolve: resolveBase });
+  if (!result.ok) {
+    const first = result.issues.find((issue) => issue.level === 'error');
+    throw new Error(`The variant is not valid: ${first ? `${first.path ? `${first.path}: ` : ''}${first.message}` : 'unknown error'}`);
+  }
+  return compileVariant(draft, { resolve: resolveBase });
+}
+
+function startGame(source: { variantId?: string; draft?: unknown }, nextSeats: Record<string, SeatSpec>, seed?: number): void {
+  const next = source.draft !== undefined ? compileDraft(source.draft) : registry.get(source.variantId ?? '')?.variant;
+  if (!next) throw new Error('Unknown variant.');
   cancelAi();
   variant = next;
+  sourceDraft = source.draft ?? null;
   seats = nextSeats;
   random = seededRandom((seed ?? Date.now()) >>> 0);
   for (const side of next.sides) {
@@ -103,14 +137,23 @@ function humanDecisionPoint(from: GameState): GameState | null {
 }
 
 scope.onmessage = (event) => {
-  const message = event.data;
+  const { id } = event.data;
+  const message: ClientMessage = event.data;
   try {
     switch (message.type) {
       case 'list':
-        post({ type: 'variants', variants: listVariants().map(describeVariant) });
+        post({
+          id,
+          type: 'variants',
+          variants: listVariants().map(describeVariant),
+          bases: Object.fromEntries([...registry].map(([id, entry]) => [id, entry.variant.def])),
+        });
+        break;
+      case 'refresh':
+        if (state) post({ type: 'view', view: createView(state), thinking: thinking() });
         break;
       case 'new':
-        startGame(message.variantId, message.seats, message.seed);
+        startGame(message, message.seats, message.seed);
         break;
       case 'move':
         if (!state) throw new Error('No game in progress.');
@@ -148,8 +191,17 @@ scope.onmessage = (event) => {
         post({ type: 'hint', move: state === current ? move : null });
         break;
       }
+      case 'game-source':
+        post({ id, type: 'game-source', draft: sourceDraft });
+        break;
+      case 'validate': {
+        const result = validateVariant(message.draft, { resolve: resolveBase });
+        const draft = message.flatten && result.ok ? flattenVariant(message.draft, { resolve: resolveBase }) : message.draft;
+        post({ id, type: 'validation', draft, result });
+        break;
+      }
     }
   } catch (error) {
-    post({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+    post({ id, type: 'error', message: error instanceof Error ? error.message : String(error) });
   }
 };

@@ -12,6 +12,8 @@ import {
 } from '../interaction';
 import type { SeatSpec } from '../protocol';
 import { useCaptured } from '../useCaptured';
+import { startGame } from '../editor/engine';
+import { useGameSeats } from '../gameSeats';
 import { useEngine } from '../useEngine';
 import { indexVariant } from '../variantInfo';
 import { Board } from './Board';
@@ -22,10 +24,10 @@ import { Toolbar } from './Toolbar';
 export function App() {
   const api = useEngine();
   const { view, variants, thinking, hint, error } = api;
-  const { newGame, move: sendMove, undo, requestHint, clearHint, dismissError } = api;
+  const { move: sendMove, undo, requestHint, clearHint, dismissError } = api;
 
-  /** The seats the game was started with; the Worker keeps its own copy. */
-  const [seats, setSeats] = useState<Record<string, SeatSpec>>({});
+  // Any page can start a game (the editor, a share link), so the seats live outside this component.
+  const seats = useGameSeats();
   const [interaction, setInteraction] = useState<Interaction>(NO_INTERACTION);
   const [flipped, setFlipped] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -68,9 +70,8 @@ export function App() {
 
   const clear = () => setInteraction(NO_INTERACTION);
 
-  const startGame = (variantId: string, nextSeats: Record<string, SeatSpec>) => {
-    setSeats(nextSeats);
-    newGame(variantId, nextSeats);
+  const startShippedGame = (variantId: string, nextSeats: Record<string, SeatSpec>) => {
+    startGame({ variantId }, nextSeats);
     setDialogOpen(false);
   };
 
@@ -207,7 +208,7 @@ export function App() {
         variants={variants}
         currentVariantId={view?.variant.id ?? null}
         currentSeats={seats}
-        onStart={startGame}
+        onStart={startShippedGame}
         onClose={() => setDialogOpen(false)}
       />
     </div>
