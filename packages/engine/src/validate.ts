@@ -10,6 +10,7 @@ import { createGame } from './game';
 import { lintVariant } from './lint';
 import type { VariantDef } from './schema';
 import type { Result } from './types';
+import { describeVariant, type VariantInfo } from './view';
 
 export interface ValidationIssue extends Issue {
   /** A hint such as `Did you mean "winOnChecks"?`. */
@@ -31,6 +32,8 @@ export interface Validation {
   issues: ValidationIssue[];
   /** The resolved definition (with `extends` applied), once the data is valid. */
   resolved: VariantDef | null;
+  /** The variant as the play app describes it (sides, pieces, cards), once the data is valid. */
+  info: VariantInfo | null;
   cards: Card[] | null;
   facts: ValidationFacts | null;
 }
@@ -122,13 +125,24 @@ export function validateVariant(
     variant = compileVariant(raw, opts);
   } catch (error) {
     if (!(error instanceof VariantError)) throw error;
-    return { ok: false, issues: error.issues.map((issue) => explain(issue, raw)), resolved: null, cards: null, facts: null };
+    return { ok: false, issues: error.issues.map((issue) => explain(issue, raw)), resolved: null, info: null, cards: null, facts: null };
   }
   const game = createGame(variant);
+  const issues: ValidationIssue[] = lintVariant(variant).map((issue) => ({ ...issue }));
+  // Only an editor knows other variants (through `resolve`); there, a shipped id is a mistake waiting to happen.
+  const withSameId = opts.resolve?.(variant.id);
+  if (variant.def.extends !== undefined && typeof withSameId === 'object' && withSameId !== null && (withSameId as { id?: unknown }).id === variant.id) {
+    issues.push({
+      level: 'warning',
+      path: 'id',
+      message: `"${variant.id}" is the id of a shipped variant. A saved variant with this id is easy to mix up with it.`,
+    });
+  }
   return {
     ok: true,
-    issues: lintVariant(variant).map((issue) => ({ ...issue })),
+    issues,
     resolved: variant.def,
+    info: describeVariant(variant),
     cards: variantCards(variant.def),
     facts: {
       files: variant.files,

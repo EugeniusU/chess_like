@@ -90,6 +90,18 @@ describe('extends', () => {
     expect(v.name).toBe('Test variant');
   });
 
+  it('takes its identity from itself, never from its base', () => {
+    const v = derive({ name: 'Child', author: 'Someone' });
+    expect(v.def.description).toBeUndefined();
+    expect(v.def.author).toBe('Someone');
+    expect(v.def.basedOn).toBeUndefined();
+
+    const base = { ...CLASSIC, id: 'parent', name: 'Parent', description: 'Of the parent', basedOn: { id: 'classic', version: '1.0.0' } };
+    const child = compileVariant({ id: 'child', name: 'Child', extends: 'parent' }, { resolve: () => base });
+    expect(child.def.description).toBeUndefined();
+    expect(child.def.basedOn).toBeUndefined();
+  });
+
   it('removes an inherited key with null', () => {
     const v = derive({ setup: { black: { mirror: null, rook: ['a8', 'h8'], king: ['e8'] } } });
     expect(v.def.setup.black?.mirror).toBeUndefined();

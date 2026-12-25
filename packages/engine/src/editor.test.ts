@@ -118,7 +118,7 @@ describe('thinVariant: save only the difference', () => {
   it('writes only what changed', () => {
     const def = derive({ rules: ['royal-safety', { winOnChecks: 3 }] }).def;
     const thin = thinVariant(base, def, identity(def));
-    expect(Object.keys(thin).sort()).toEqual(['basedOn', 'description', 'extends', 'id', 'name', 'rules', 'specVersion', 'version']);
+    expect(Object.keys(thin).sort()).toEqual(['basedOn', 'extends', 'id', 'name', 'rules', 'specVersion', 'version']);
     expect(thin.rules).toEqual(['royal-safety', { winOnChecks: 3 }]);
     const knight = derive({ pieces: { knight: { abilities: [{ id: 'warp', type: 'teleport', uses: 2 }] } } }).def;
     expect(Object.keys(thinVariant(base, knight, identity(knight)).pieces as object)).toEqual(['knight']);
@@ -168,7 +168,9 @@ const expand = (spec: string): string[] => {
 const flip = (name: string) => `${name[0]}${9 - Number(name.slice(1))}`;
 
 describe('validateVariant', () => {
-  const resolve = () => CLASSIC;
+  /** What an editor knows: every shipped variant by id. */
+  const SHIPPED: Record<string, unknown> = { classic: CLASSIC, mini: { ...CLASSIC, id: 'mini', name: 'Mini' } };
+  const resolve = (id: string) => SHIPPED[id];
 
   it('accepts valid data and reports facts', () => {
     const result = validateVariant(CLASSIC);
@@ -206,6 +208,29 @@ describe('validateVariant', () => {
     expect('extends' in flat).toBe(false);
     expect(flat.pieces.pawn?.promote?.to).toEqual(['queen', 'rook', 'bishop', 'knight']);
     expect(validateVariant(flat).ok).toBe(true);
+  });
+
+  it('describes a valid variant for the play app', () => {
+    const result = validateVariant({ ...CLASSIC, rules: ['royal-safety', { winOnChecks: 3 }] });
+    expect(result.info).toMatchObject({
+      id: 'classic',
+      files: 8,
+      sides: [{ id: 'white' }, { id: 'black' }],
+      rules: ['royal-safety', 'win on 3 checks'],
+    });
+    expect(result.info?.cards).toEqual(result.cards);
+    expect(validateVariant({ id: 'x' }).info).toBeNull();
+  });
+
+  it('explains a variant that extends itself, and warns about a shipped id', () => {
+    const own = validateVariant({ id: 'classic', name: 'Chess', extends: 'classic' }, { resolve });
+    expect(own.issues).toEqual([{ level: 'error', path: 'extends', message: 'A variant cannot extend itself.' }]);
+
+    const renamed = validateVariant({ ...CLASSIC, id: 'mini', extends: 'classic' }, { resolve });
+    expect(renamed.ok).toBe(true);
+    expect(renamed.issues).toEqual([
+      { level: 'warning', path: 'id', message: '"mini" is the id of a shipped variant. A saved variant with this id is easy to mix up with it.' },
+    ]);
   });
 });
 
