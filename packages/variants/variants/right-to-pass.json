@@ -1,0 +1,16 @@
+{
+  "specVersion": 1,
+  "id": "right-to-pass",
+  "version": "1.0.0",
+  "name": "Right to Pass",
+  "description": "Classic chess where either side may skip its move instead of playing, but never while in check.",
+  "extends": "classic",
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
+  "turn": {
+    "movesPerTurn": 1,
+    "pass": "always"
+  }
+}

@@ -5,7 +5,8 @@ import { listVariants, registry } from './index';
 describe('shipped variants', () => {
   it('compile without errors', () => {
     expect(listVariants().map((v) => v.id).sort()).toEqual([
-      'classic', 'double-move', 'grand-16', 'king-of-the-hill', 'minefield', 'mini', 'pool', 'shapeshifters', 'three-check', 'warp-knights',
+      'classic', 'double-move', 'grand-16', 'king-of-the-hill', 'minefield', 'mini', 'pool', 'right-to-pass', 'shapeshifters', 'three-check',
+      'warp-knights',
     ]);
   });
 
@@ -25,7 +26,7 @@ describe('shipped variants', () => {
   });
 
   it('variants derived from classic really only state their differences', () => {
-    for (const id of ['three-check', 'king-of-the-hill', 'double-move', 'warp-knights', 'shapeshifters', 'minefield', 'pool']) {
+    for (const id of ['three-check', 'king-of-the-hill', 'double-move', 'warp-knights', 'shapeshifters', 'minefield', 'pool', 'right-to-pass']) {
       const def = registry.get(id)!.variant.def;
       expect(def.extends, id).toBe('classic');
       expect(def.basedOn?.id, id).toBe('classic');
@@ -58,6 +59,7 @@ describe('shipped variants', () => {
     expect(notations('warp-knights').some((m) => m.includes('"ability":"warp"'))).toBe(true);
     expect(notations('shapeshifters').some((m) => m.includes('"ability":"morph"'))).toBe(true);
     expect(notations('double-move').length).toBe(20);
+    expect(notations('right-to-pass').some((m) => m.includes('"kind":"pass"'))).toBe(true);
     const mini = createGame(registry.get('mini')!.variant);
     expect(mini.legal.length).toBeGreaterThan(0);
     expect(registry.get('grand-16')!.variant.size).toBe(256);
