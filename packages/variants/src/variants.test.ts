@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, invariantViolations, playMove } from '@chesslike/engine';
-import { listVariants, registry } from './index';
+import { createGame, invariantViolations, playMove, thinVariant, variantCards } from '@chesslike/engine';
+import type { VariantDef } from '@chesslike/engine';
+import { RAW, listVariants, registry } from './index';
+
+const sortKeys = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(sortKeys)
+    : value !== null && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, sortKeys((value as Record<string, unknown>)[key])]),
+        )
+      : value;
 
 describe('shipped variants', () => {
   it('compile without errors', () => {
@@ -47,6 +59,26 @@ describe('shipped variants', () => {
           state = playMove(previous, state.legal[Math.floor(random() * state.legal.length)]!);
           expect(invariantViolations(state.pos, previous.pos, state.events), `${v.id} ply ${state.ply}`).toEqual([]);
         }
+      }
+    }
+  });
+
+  it('the editor saves every derived variant exactly as it ships', () => {
+    const classic = registry.get('classic')!.variant.def;
+    const derived = listVariants().filter((v) => v.id !== 'classic');
+    for (const v of derived) {
+      const identity = { id: v.id, name: v.name, description: v.description, version: v.version };
+      expect(sortKeys(thinVariant(classic, v.def as VariantDef, identity)), v.id).toEqual(sortKeys(RAW[v.id]));
+    }
+  });
+
+  it('every shipped variant has complete rule cards', () => {
+    for (const v of listVariants()) {
+      const cards = variantCards(v.def);
+      expect(cards.length, v.id).toBeGreaterThan(8);
+      for (const card of cards) {
+        expect(card.text, `${v.id}: ${card.title}`).toMatch(/\.$/);
+        expect(card.title.length, v.id).toBeGreaterThan(0);
       }
     }
   });

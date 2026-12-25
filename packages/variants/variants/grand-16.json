@@ -5,6 +5,10 @@
   "name": "Grand 16×16",
   "description": "Classic pieces, doubled: two queens, four rooks, four bishops, four knights and sixteen pawns on a 16×16 board.",
   "extends": "classic",
+  "basedOn": {
+    "id": "classic",
+    "version": "1.0.0"
+  },
   "board": {
     "files": 16,
     "ranks": 16
@@ -32,9 +36,6 @@
       "queen": [
         "d1",
         "f1"
-      ],
-      "king": [
-        "e1"
       ],
       "pawn": [
         "a2..p2"

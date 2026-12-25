@@ -182,6 +182,9 @@ function resolveInheritance(
   }
   const chain: Record<string, unknown>[] = [];
   const seen = new Set<string>();
+  if (typeof raw.extends === 'string' && raw.extends === raw.id) {
+    throw new VariantError([error('extends', 'A variant cannot extend itself.')]);
+  }
   let layer: Record<string, unknown> | undefined = raw;
   while (layer) {
     const id = typeof layer.id === 'string' ? layer.id : '(no id)';
@@ -206,12 +209,15 @@ function resolveInheritance(
   }
   let merged: Record<string, unknown> = {};
   for (const current of chain.reverse()) {
-    const { extends: _extends, id: _id, version: _version, ...rest } = current;
+    const { extends: _extends, id: _id, version: _version, description: _description, author: _author, basedOn: _basedOn, ...rest } = current;
     merged = deepMerge(merged, rest) as Record<string, unknown>;
   }
   // Identity always comes from the variant itself, never from its base.
   merged.id = raw.id;
   if (raw.version !== undefined) merged.version = raw.version;
+  if (raw.description !== undefined) merged.description = raw.description;
+  if (raw.author !== undefined) merged.author = raw.author;
+  if (raw.basedOn !== undefined) merged.basedOn = raw.basedOn;
   if (raw.extends !== undefined) merged.extends = raw.extends;
   return merged;
 }

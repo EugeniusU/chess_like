@@ -12,6 +12,7 @@
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-symbol: Georgia, "Palatino Linotype", "Book Antiqua", "DejaVu Serif", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 
   --bg: #ebe5db;
   --panel: #fbf9f4;
@@ -24,6 +25,7 @@
   --accent-ink: #ffffff;
   --danger: #b3261e;
   --danger-bg: #fdecea;
+  --warning: #8a5a00;
   --focus: #1f6feb;
 
   --sq-light: #eedab5;
@@ -89,6 +91,7 @@
     --accent-ink: #0b1a12;
     --danger: #ff8a80;
     --danger-bg: #3a1c1a;
+    --warning: #ffcf66;
     --focus: #7ab0ff;
 
     --sq-light: #78736b;
@@ -150,9 +153,16 @@ body {
 }
 
 button,
-select {
+select,
+input,
+textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Elements the app hides must stay hidden: their own display rules would win over the attribute. */
+[hidden] {
+  display: none !important;
 }
 
 :focus-visible {
@@ -169,7 +179,61 @@ select {
   overflow: hidden;
 }
 
+.app-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.45rem 1rem;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--accent);
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.app-nav a {
+  padding: 0.15rem 0.55rem;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.app-nav a:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.app-nav a[aria-current="page"] {
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The play page: kept mounted while another page is shown (then hidden by the attribute). */
+.page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .toolbar {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -179,15 +243,14 @@ select {
   border-bottom: 1px solid var(--border);
 }
 
-.app-title {
-  margin-right: 0.25rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
 .toolbar-variant {
   margin-right: auto;
   color: var(--muted);
+}
+
+/* Takes the free room of a toolbar, so what follows stands at its right end. */
+.toolbar-spacer {
+  flex: 1 1 0;
 }
 
 .layout {
@@ -272,6 +335,41 @@ select {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+.button.small {
+  padding: 0.12rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+}
+
+/* A button that reads as a link, for a side door out of a panel. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.link-button:disabled {
+  color: var(--muted);
+  cursor: progress;
 }
 
 /* --------------------------------- board ---------------------------------- */
@@ -653,6 +751,50 @@ select {
   color: var(--muted);
 }
 
+.variant .link-button {
+  margin-top: 0.35rem;
+}
+
+/* -------------------------------- rule cards ------------------------------- */
+
+/* A variant as cards: grouped by section, each card a bold title and its sentences. */
+.rule-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.rule-group-title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.rule-card {
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.rule-card-title {
+  display: block;
+  font-weight: 600;
+}
+
+.rule-sentence {
+  display: block;
+  font-size: 0.92rem;
+}
+
+/* In the side panel the cards are compact: section titles in bold, one sentence per line. */
 .rules {
   margin-top: 0.45rem;
   font-size: 0.85rem;
@@ -664,10 +806,23 @@ select {
   cursor: pointer;
 }
 
-.rules ul {
-  margin: 0.3rem 0 0;
-  padding-left: 1.2rem;
+.rules .rule-cards {
+  margin-top: 0.35rem;
+  gap: 0.75rem;
   color: var(--muted);
+}
+
+.rules .rule-group-title {
+  margin-bottom: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.rules .rule-card {
+  padding-left: 0.5rem;
+}
+
+.rules .rule-sentence {
+  font-size: 0.84rem;
 }
 
 .status {
@@ -925,10 +1080,48 @@ select {
   font-size: 1.15rem;
 }
 
+.dialog.narrow {
+  width: min(38rem, calc(100vw - 2rem));
+}
+
+.dialog-text {
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+}
+
 .dialog-body {
+  min-height: 0;
+  padding: 1rem 1.2rem;
+  overflow-y: auto;
+}
+
+/*
+ * The New game dialog: the variants and the seats side by side. Each column scrolls on its own,
+ * so the seats and the actions stay in view while the list scrolls; the actions span both.
+ */
+.dialog-body-columns {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.dialog-body-columns > * {
+  min-height: 0;
+  padding: 1rem 1.2rem;
+  overflow-y: auto;
+}
+
+.dialog-body-columns > .dialog-actions {
+  grid-column: 1 / -1;
+  padding: 0.8rem 1.2rem;
+  overflow: visible;
+}
+
+/* A dialog that shows nothing but the seats (the editor's Play). */
+.dialog > .seat-setup {
   min-height: 0;
   padding: 1rem 1.2rem;
   overflow-y: auto;
@@ -938,6 +1131,19 @@ select {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+
+.variant-group-title {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.variant-list > .variant-group-title:first-child {
+  margin-top: 0;
 }
 
 .variant-card {
@@ -970,6 +1176,42 @@ select {
   grid-column: 1 / -1;
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+/* A variant of My variants: the card to pick it, and two buttons that do not pick it. */
+.variant-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.variant-card-row .variant-card {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.variant-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.variant-card:disabled:hover {
+  border-color: var(--border);
+}
+
+.variant-card-name .chip {
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+
+.variant-card-tools {
+  display: flex;
+  flex: none;
+  gap: 0.3rem;
+}
+
+.placeholder a {
+  color: var(--accent);
 }
 
 .seat-setup {
@@ -1074,6 +1316,469 @@ select {
   border-top: 1px solid var(--border);
 }
 
+/* --------------------------------- editor --------------------------------- */
+
+/*
+ * The editor page: a toolbar that always stays in reach, and below it the editor on the left
+ * and the engine's feedback on the right, each scrolling on its own.
+ */
+.editor-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-name {
+  margin: 0 0.25rem 0 0;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* The outcome of an action. Its room stays reserved, so the page does not jump. */
+.status-line {
+  flex: none;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.1rem 1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.status-line.is-danger {
+  color: var(--danger);
+}
+
+.editor-page > .placeholder {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+}
+
+.editor-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.editor-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.editor-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+/* The view switch is a segmented control (see above) that does not stretch across the pane. */
+.editor-main .view-switch {
+  flex: none;
+  align-self: flex-start;
+}
+
+.editor-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* What stands in for the form while the draft cannot be edited. */
+.editor-placeholder {
+  padding: 1.4rem 1.2rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.editor-placeholder .placeholder {
+  text-align: left;
+}
+
+.placeholder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+/* JSON view */
+
+.json-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Fills the pane, and never less than 60vh of it. */
+.json-text {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 60vh;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 13px/1.5 var(--font-mono);
+  tab-size: 2;
+  resize: vertical;
+}
+
+/* Feedback panel */
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.feedback-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.feedback-section-title,
+.shared-section-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.feedback-text {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.no-errors {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.issue {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.issue-path {
+  display: block;
+  font: 0.78rem/1.4 var(--font-mono);
+  color: var(--muted);
+}
+
+.issue-message {
+  display: block;
+}
+
+.is-danger > .issue-message,
+.issue-message.is-danger {
+  color: var(--danger);
+}
+
+.is-warning > .issue-message {
+  color: var(--warning);
+}
+
+.issue-suggestion {
+  display: block;
+  margin-left: 0.75rem;
+  color: var(--muted);
+}
+
+.facts {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+/* Form view */
+
+.preset-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.form-section {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.form-section-title {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+}
+
+/* A control with its label on the left; hints and the engine's issues come under the control. */
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.2rem 0.9rem;
+  margin-bottom: 0.55rem;
+}
+
+.field-row > * {
+  min-width: 0;
+}
+
+.field-row > .field-label {
+  padding-top: 0.36rem;
+}
+
+.field-row > input[type="checkbox"] {
+  margin-top: 0.4rem;
+}
+
+.field-row > .select {
+  justify-self: start;
+  /* A long option must not push the select out of its column on a narrow screen. */
+  max-width: 100%;
+}
+
+.field-label {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 0.36rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.textarea {
+  min-height: 4.2em;
+  resize: vertical;
+}
+
+.input.invalid,
+.textarea.invalid {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.input-number {
+  width: 6.5rem;
+}
+
+.input-cell {
+  width: 5.5rem;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.field-hint.is-danger {
+  color: var(--danger);
+}
+
+.field-hint-wide,
+.field-row > .issue-list,
+.field-row > :has(.issue-list) {
+  grid-column: 2;
+}
+
+.field-hint-wide {
+  margin-top: 0.2rem;
+}
+
+.rule-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One rule per row: its switch, and its parameters on the same line when there is room. */
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.2rem;
+  border-top: 1px solid var(--border);
+}
+
+.rule-row:first-child {
+  border-top: 0;
+  padding-top: 0.1rem;
+}
+
+.rule-toggle {
+  flex: 1 1 12rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.rule-params {
+  flex: 2 1 18rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.rule-param,
+.rule-param-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.rule-param-readonly {
+  flex: 2 1 18rem;
+}
+
+.rule-param.is-invalid {
+  color: var(--danger);
+}
+
+.rule-param .select {
+  width: auto;
+  max-width: 100%;
+}
+
+/* JSON shown as it is, read-only. */
+.code {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: var(--panel);
+  font: 0.8rem/1.45 var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.custom-rules {
+  margin-top: 0.6rem;
+}
+
+.custom-rules .code {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0.5rem 0.7rem;
+}
+
+.form-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* ----------------------------- shared variant ----------------------------- */
+
+.shared-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.shared-page > .placeholder {
+  margin: auto;
+}
+
+.shared-card {
+  width: 100%;
+  max-width: 44rem;
+  padding: 1.1rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.shared-card .placeholder {
+  text-align: left;
+}
+
+.shared-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shared-name {
+  margin: 0;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.shared-card .status-line {
+  padding: 0;
+}
+
+.shared-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* -------------------------------- responsive ------------------------------ */
 
 @media (max-width: 760px) {
@@ -1102,6 +1807,25 @@ select {
 
   .dialog-body {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Narrow screens: the panes stack, each takes the height of its content, and the page scrolls. */
+@media (max-width: 56rem) {
+  .editor-page {
+    overflow-y: auto;
+  }
+
+  .editor-columns {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .editor-pane,
+  .editor-view {
+    overflow-y: visible;
+    flex: none;
   }
 }
 

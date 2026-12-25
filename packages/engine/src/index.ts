@@ -20,3 +20,7 @@ export * from './game';
 export * from './view';
 export * from './perft';
 export * from './invariants';
+export * from './cards';
+export * from './diff';
+export * from './validate';
+export * from './blocks';

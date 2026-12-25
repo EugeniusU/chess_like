@@ -1,18 +1,21 @@
 /**
- * The UI's only connection to the game: a hook that talks to the engine Worker.
+ * The play UI's connection to the engine: a hook that listens to the shared engine Worker.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Move, VariantInfo, View } from '@chesslike/engine';
-import type { ClientMessage, SeatSpec, WorkerMessage } from './protocol';
+import { useCallback, useEffect, useState } from 'react';
+import type { Move, VariantDef, VariantInfo, View } from '@chesslike/engine';
+import type { WorkerMessage } from './protocol';
+import { send, subscribe } from './worker/client';
 
 export interface EngineApi {
+  /** The shipped variants, as the New game dialog lists them. */
   variants: VariantInfo[];
+  /** Their resolved definitions, for the editor. */
+  bases: Record<string, VariantDef>;
   view: View | null;
   /** Sides whose AI is thinking right now. */
   thinking: string[];
   hint: Move | null;
   error: string | null;
-  newGame(variantId: string, seats: Record<string, SeatSpec>, seed?: number): void;
   move(move: Move): void;
   undo(): void;
   requestHint(): void;
@@ -21,23 +24,19 @@ export interface EngineApi {
 }
 
 export function useEngine(): EngineApi {
-  const worker = useRef<Worker | null>(null);
-  if (worker.current === null) {
-    worker.current = new Worker(new URL('./worker/engineWorker.ts', import.meta.url), { type: 'module' });
-  }
   const [variants, setVariants] = useState<VariantInfo[]>([]);
+  const [bases, setBases] = useState<Record<string, VariantDef>>({});
   const [view, setView] = useState<View | null>(null);
   const [thinking, setThinking] = useState<string[]>([]);
   const [hint, setHint] = useState<Move | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const w = worker.current!;
-    const onMessage = (event: MessageEvent<WorkerMessage>) => {
-      const message = event.data;
+    const unsubscribe = subscribe((message: WorkerMessage) => {
       switch (message.type) {
         case 'variants':
           setVariants(message.variants);
+          setBases(message.bases);
           break;
         case 'view':
           setView(message.view);
@@ -50,31 +49,21 @@ export function useEngine(): EngineApi {
         case 'error':
           setError(message.message);
           break;
+        default:
+          // Answers to requests go to their requester.
+          break;
       }
-    };
-    const onError = (event: ErrorEvent) => setError(event.message || 'The engine worker failed.');
-    w.addEventListener('message', onMessage);
-    w.addEventListener('error', onError);
-    w.postMessage({ type: 'list' } satisfies ClientMessage);
-    return () => {
-      w.removeEventListener('message', onMessage);
-      w.removeEventListener('error', onError);
-    };
+    });
+    send({ type: 'list' });
+    send({ type: 'refresh' });
+    return unsubscribe;
   }, []);
 
-  const send = useCallback((message: ClientMessage) => {
-    worker.current!.postMessage(message);
-  }, []);
-
-  const newGame = useCallback(
-    (variantId: string, seats: Record<string, SeatSpec>, seed?: number) => send({ type: 'new', variantId, seats, seed }),
-    [send],
-  );
-  const move = useCallback((m: Move) => send({ type: 'move', move: m }), [send]);
-  const undo = useCallback(() => send({ type: 'undo' }), [send]);
-  const requestHint = useCallback(() => send({ type: 'hint' }), [send]);
+  const move = useCallback((m: Move) => send({ type: 'move', move: m }), []);
+  const undo = useCallback(() => send({ type: 'undo' }), []);
+  const requestHint = useCallback(() => send({ type: 'hint' }), []);
   const clearHint = useCallback(() => setHint(null), []);
   const dismissError = useCallback(() => setError(null), []);
 
-  return { variants, view, thinking, hint, error, newGame, move, undo, requestHint, clearHint, dismissError };
+  return { variants, bases, view, thinking, hint, error, move, undo, requestHint, clearHint, dismissError };
 }
