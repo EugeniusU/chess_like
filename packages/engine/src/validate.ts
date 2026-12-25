@@ -111,7 +111,9 @@ function explain(issue: Issue, raw: unknown): ValidationIssue {
       if (near) out.suggestion = `Did you mean "${near}"?`;
     }
   }
-  if (/^Invalid input/.test(out.message)) out.message = 'This value is not valid here.';
+  // Schema messages name the types involved; an author needs to know only what to do.
+  if (/received undefined/.test(out.message)) out.message = 'This part is missing.';
+  else if (/^Invalid input/.test(out.message)) out.message = 'This value is not valid here.';
   return out;
 }
 

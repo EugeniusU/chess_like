@@ -222,6 +222,13 @@ describe('validateVariant', () => {
     expect(validateVariant({ id: 'x' }).info).toBeNull();
   });
 
+  it('says what is wrong in plain words', () => {
+    const missing = validateVariant({ id: 'x', name: 'X', extends: 'classic', sides: undefined }, { resolve });
+    expect(missing.issues[0]).toMatchObject({ level: 'error', path: 'sides', message: 'This part is missing.' });
+    const wrong = validateVariant({ ...CLASSIC, turn: { movesPerTurn: 'two' } });
+    expect(wrong.issues[0]).toMatchObject({ level: 'error', path: 'turn.movesPerTurn', message: 'This value is not valid here.' });
+  });
+
   it('explains a variant that extends itself, and warns about a shipped id', () => {
     const own = validateVariant({ id: 'classic', name: 'Chess', extends: 'classic' }, { resolve });
     expect(own.issues).toEqual([{ level: 'error', path: 'extends', message: 'A variant cannot extend itself.' }]);
